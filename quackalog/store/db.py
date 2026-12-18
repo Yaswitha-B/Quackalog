@@ -19,13 +19,21 @@ def put(item):
     table().put_item(Item=item)
 
 
-def add_to_set(pk, sk, field, value):
+def update(pk, sk, expression, field, value):
     table().update_item(
         Key={"pk": pk, "sk": sk},
-        UpdateExpression="ADD #field :value",
+        UpdateExpression=expression,
         ExpressionAttributeNames={"#field": field},
-        ExpressionAttributeValues={":value": {value}},
+        ExpressionAttributeValues={":value": value},
     )
+
+
+def add_to_set(pk, sk, field, value):
+    update(pk, sk, "ADD #field :value", field, {value})
+
+
+def set_field(pk, sk, field, value):
+    update(pk, sk, "SET #field = :value", field, value)
 
 
 def query(condition, **options):

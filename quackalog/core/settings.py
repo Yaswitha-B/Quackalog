@@ -6,3 +6,4 @@ TABLE = "quackalog-person"
 TEAM_INDEX = "team"
 
 LOCAL_DIR = Path.home() / ".quackalog"
+DEFAULT_DUCK_NAME = "Duckie"

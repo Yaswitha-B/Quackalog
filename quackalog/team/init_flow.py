@@ -1,7 +1,8 @@
 from quackalog.team.ask import ask, choose
 from quackalog.git.git_info import git_user, load_git_config, repo_name, require_repo
 from quackalog.core.hashing import join_code
-from quackalog.core.local_state import save_repo_code, saved_repo_code
+from quackalog.core.local_state import save_repo_code, saved_repo_code, saved_user_id
+from quackalog.team.duck_name import ensure_duck_name
 from quackalog.team.profile import sign_in
 from quackalog.team.teams import add_member, ask_join_code
 
@@ -24,11 +25,13 @@ def pick_code(role, repo, name, email):
 def run_init():
     root = require_repo()
     if saved_repo_code(root):
+        ensure_duck_name(saved_user_id())
         print(f"Already set up here. Team code: {saved_repo_code(root)}")
         return
     config = load_git_config(root)
     name, email = who_am_i(config)
     user_id = sign_in(name, email)
+    ensure_duck_name(user_id)
     role = pick_role()
     code = add_member(user_id, pick_code(role, repo_name(config, root), name, email), role, email)
     save_repo_code(root, code)

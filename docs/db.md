@@ -40,6 +40,12 @@ One repo's members, tasks and decisions share `gsi_pk`. The `gsi_sk` prefix (`ME
 **Why do decisions go on the team index?**
 So welcome back can show what teammates decided since I last looked. Plain thoughts stay private. Pushes come from the GitHub API, not the table.
 
+**When is the duck named?**
+On the first `duck init`, right after sign-in: "Name your duck [Duckie]". `pip install` can't ask questions, so init is the first chance. If the name is ever missing, the next `duck init` asks again before the team questions. `duck rename <name>` changes it.
+
+**Where is the duck's name kept?**
+On the profile row (`duck_name`), so teammates' ducks can see it, and in `~/.quackalog/user.json`, so the duck can read it without AWS. `~` is the home folder on both Windows and Linux.
+
 **How is the team code made?**
 The first 6 characters of sha256(repo name + creator's name + creator's email), in capitals.
 

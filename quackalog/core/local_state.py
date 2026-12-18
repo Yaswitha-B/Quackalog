@@ -17,12 +17,26 @@ def write_json(name, data):
     (LOCAL_DIR / name).write_text(json.dumps(data, indent=2))
 
 
+def save_value(name, key, value):
+    data = read_json(name)
+    data[key] = value
+    write_json(name, data)
+
+
 def saved_user_id():
     return read_json(USER_FILE).get("user_id")
 
 
 def save_user_id(user_id):
-    write_json(USER_FILE, {"user_id": user_id})
+    save_value(USER_FILE, "user_id", user_id)
+
+
+def saved_duck_name():
+    return read_json(USER_FILE).get("duck_name")
+
+
+def save_duck_name(duck_name):
+    save_value(USER_FILE, "duck_name", duck_name)
 
 
 def saved_repo_code(repo_root):
@@ -30,6 +44,4 @@ def saved_repo_code(repo_root):
 
 
 def save_repo_code(repo_root, code):
-    repos = read_json(REPOS_FILE)
-    repos[str(repo_root)] = code
-    write_json(REPOS_FILE, repos)
+    save_value(REPOS_FILE, str(repo_root), code)

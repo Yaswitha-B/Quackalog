@@ -13,7 +13,6 @@ def new_profile(user_id, name):
         "sk": PROFILE,
         "name": name,
         "nickname": ask("Nickname", name),
-        "duck_name": ask("Your duck's name", "Ducky"),
         "github": ask("GitHub username", name),
         "settings": {},
     }
