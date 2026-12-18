@@ -20,6 +20,12 @@ On your profile in DynamoDB, so teammates' ducks can see it, and in `~/.quackalo
 **Why keep local state in `~/.quackalog`, not the repo?**
 So nothing lands in teammates' git. `~` is the home folder on both Windows and Linux.
 
+**Which AI does the duck use?**
+Strands Agents, AWS's open-source agent library. It runs a free local model through Ollama now, and switches to Bedrock by changing `BRAIN` in `core/settings.py`. The brain is called only when you send the duck a message.
+
+**What goes in the journal?**
+Everything you tell the duck, saved to DynamoDB for this repo. Messages starting with "decided", "decision:", "we will" or "let's go with" are saved as decisions, which teammates can see. The duck answers using your last 20 entries.
+
 **How is there only one duck per repo?**
 `duck run` takes an OS file lock and holds it while the duck runs. The OS frees it when the duck stops, even on a crash.
 

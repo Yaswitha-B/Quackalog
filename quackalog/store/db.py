@@ -40,8 +40,12 @@ def query(condition, **options):
     return table().query(KeyConditionExpression=condition, **options)["Items"]
 
 
-def person_rows(pk, prefix):
-    return query(Key("pk").eq(pk) & Key("sk").begins_with(prefix))
+def person_rows(pk, prefix, **options):
+    return query(Key("pk").eq(pk) & Key("sk").begins_with(prefix), **options)
+
+
+def newest_person_rows(pk, prefix, limit):
+    return person_rows(pk, prefix, ScanIndexForward=False, Limit=limit)
 
 
 def team_rows(gsi_pk, prefix):

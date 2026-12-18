@@ -1,3 +1,6 @@
-# Placeholder brain: swap this for the Bedrock call later.
+from quackalog.brain.respond import respond
+
+
+# Takes a few seconds (journal + model): call it off the UI thread.
 def reply(text):
-    return f"Quack! You said:\n{text}"
+    return respond(text)
