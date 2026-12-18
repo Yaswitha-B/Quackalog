@@ -2,6 +2,7 @@ import argparse
 
 from quackalog.cli.commits import show_commits
 from quackalog.cli.run import run
+from quackalog.cli.stop import stop
 from quackalog.store.table_setup import add_team_index
 from quackalog.team.duck_name import rename_duck
 from quackalog.team.init_flow import run_init
@@ -9,7 +10,8 @@ from quackalog.team.init_flow import run_init
 # name: (what it does, the function that does it, the arguments it takes)
 COMMANDS = {
     "init": ("Set up the duck for this repo: sign in, name your duck, then join or create a team.", run_init, []),
-    "run": ("Start the duck for this repo. Only one duck runs per repo.", run, []),
+    "run": ("Start the duck for this repo in the background. Only one duck runs per repo.", run, []),
+    "stop": ("Stop the duck for this repo.", stop, []),
     "rename": ("Give your duck a new name: duck rename <name>", rename_duck, ["name"]),
     "commits": ("Show this repo's GitHub commits from the last 24 hours.", show_commits, []),
     "help": ("Show this list.", None, []),

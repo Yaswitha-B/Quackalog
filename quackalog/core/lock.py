@@ -6,8 +6,8 @@ from quackalog.core.settings import LOCAL_DIR
 LOCK_DIR = LOCAL_DIR / "locks"
 
 
-def lock_path(repo_root):
-    return LOCK_DIR / f"{sha(str(repo_root))[:12]}.lock"
+def repo_file(repo_root, extension):
+    return LOCK_DIR / f"{sha(str(repo_root))[:12]}.{extension}"
 
 
 def lock_file(handle):
@@ -23,10 +23,26 @@ def lock_file(handle):
 # so a stale lock file never blocks the next run. Works on Windows and Linux.
 def take_lock(repo_root):
     LOCK_DIR.mkdir(parents=True, exist_ok=True)
-    handle = open(lock_path(repo_root), "w")
+    handle = open(repo_file(repo_root, "lock"), "w")
     try:
         lock_file(handle)
     except OSError:
         handle.close()
         return None
     return handle
+
+
+def is_locked(repo_root):
+    handle = take_lock(repo_root)
+    if handle is None:
+        return True
+    handle.close()
+    return False
+
+
+def save_pid(repo_root, pid):
+    repo_file(repo_root, "pid").write_text(str(pid))
+
+
+def saved_pid(repo_root):
+    return int(repo_file(repo_root, "pid").read_text())
