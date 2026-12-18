@@ -1,6 +1,6 @@
 ﻿# Database design
 
-The design is derived from the questions the app asks. Nothing is created in AWS yet.
+The design is derived from the questions the app asks.
 
 ## Questions the app asks
 
@@ -31,23 +31,11 @@ A `begins_with REPO#` query on my `pk` already finds them, so a list would only 
 **Why a user id, not email?**
 Git emails can differ per repo, but a person is one profile. A one-time sign-in makes a user id, and every git email the person uses is listed on that profile.
 
-**How does `duck init` work in a repo?**
-It reads the repo's git email, adds it to my profile's email list if it is new, and writes a `REPO#<code>` row with that email and my role there. My profile is otherwise unchanged.
-
 **Why a `gsi_sk` on the team index?**
 One repo's members, tasks and decisions share `gsi_pk`. The `gsi_sk` prefix (`MEMBER#`, `TASK#`, `DECISION#`) lets one query fetch just one kind.
 
 **Why do decisions go on the team index?**
 So welcome back can show what teammates decided since I last looked. Plain thoughts stay private. Pushes come from the GitHub API, not the table.
-
-**When is the duck named?**
-On the first `duck init`, right after sign-in: "Name your duck [Duckie]". `pip install` can't ask questions, so init is the first chance. If the name is ever missing, the next `duck init` asks again before the team questions. `duck rename <name>` changes it.
-
-**Where is the duck's name kept?**
-On the profile row (`duck_name`), so teammates' ducks can see it, and in `~/.quackalog/user.json`, so the duck can read it without AWS. `~` is the home folder on both Windows and Linux.
-
-**How is the team code made?**
-The first 6 characters of sha256(repo name + creator's name + creator's email), in capitals.
 
 ## How each question is answered
 
@@ -73,7 +61,7 @@ One DynamoDB table, `quackalog-person`, with one index, `team`.
 | Row | `sk` | Fields | `gsi_pk` / `gsi_sk` |
 |---|---|---|---|
 | Profile | `PROFILE` | name, nickname, duck name, GitHub username, git emails, settings | |
-| Repo membership | `REPO#<code>` | role (leader or member), git email used in this repo | `REPO#<code>` / `MEMBER#<userId>` |
+| Repo membership | `REPO#<code>` | role (solo, leader or member), git email used in this repo | `REPO#<code>` / `MEMBER#<userId>` |
 | Journal entry | `JOURNAL#<code>#<time>` | text, kind (thought or decision) | decisions only: `REPO#<code>` / `DECISION#<time>` |
 | To-do | `TODO#<code>#<id>` | text, done | |
 | Task assigned to me | `TASK#<code>#<id>` | title, from, status (todo, done or stuck) | `REPO#<code>` / `TASK#<id>` |
