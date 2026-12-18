@@ -5,6 +5,9 @@ Database decisions are in [db.md](db.md).
 **What does `duck init` do in a repo?**
 Signs you in once, names your duck, then sets you up as solo, or as leader or member of a team. Your git email for this repo is added to your profile.
 
+**Where do your name, email and GitHub username come from?**
+From git, so init doesn't ask: name and email from git config, GitHub username from the owner in the repo's GitHub URL. Init asks only for what git can't know: the duck's name and the team choice.
+
 **How is the team code made?**
 The first 6 characters of sha256(repo name + creator's name + creator's email), in capitals.
 

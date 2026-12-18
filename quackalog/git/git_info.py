@@ -50,6 +50,12 @@ def origin_path(config):
     return url.split("github.com")[-1].lstrip(":/").removesuffix(".git")
 
 
+# The origin's owner: right for personal repos; for an org repo it is the org.
+def github_owner(config):
+    path = origin_path(config)
+    return path.split("/")[0] if path else None
+
+
 def repo_name(config, repo_root):
     path = origin_path(config)
     return path.split("/")[-1] if path else repo_root.name
