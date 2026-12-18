@@ -5,7 +5,10 @@ requires-python = ">=3.11"
 dependencies = ["pillow", "boto3"]
 
 [project.scripts]
-duck = "quack.__main__:main"
+duck = "quackalog.cli.__main__:main"
 
-[tool.setuptools]
-packages = ["quack"]
+[tool.setuptools.packages.find]
+include = ["quackalog*"]
+
+[tool.setuptools.package-data]
+"quackalog.duck" = ["assets/*.png"]

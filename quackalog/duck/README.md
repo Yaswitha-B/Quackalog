@@ -28,7 +28,10 @@ Run with Windows Python, not WSL2. `-transparentcolor` only works on Windows.
 
 ```
 pip install -r requirements.txt
-python duck\main.py
+duck init
+duck run
 ```
+
+`duck run` is the only way to start the duck, so the one-duck-per-repo lock always applies.
 
 Right-click the duck to quit.
