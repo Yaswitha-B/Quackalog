@@ -7,11 +7,13 @@ from quackalog.duck.config import ANIMATION_ROWS, ANIMATION_SLOWDOWN, MAX_ACTION
 @dataclass
 class Duck:
     x: int
+    y: int
     direction: int = 1
     action: str = "idle"
     ticks_left: int = 0
     tick_count: int = 0
     paused: bool = False
+    sitting: bool = False
 
 
 def clamp(value, low, high):

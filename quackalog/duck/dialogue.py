@@ -1,43 +1,121 @@
 import tkinter as tk
 from dataclasses import dataclass
 
-from quackalog.duck.config import CODE_FONT, DIALOGUE_BG, DIALOGUE_HEIGHT, DIALOGUE_WIDTH, TEXT_FONT
-from quackalog.duck.window import float_on_top, place
+from quackalog.duck.card import Card, make_card
+from quackalog.duck.config import (ACCENT, ACCENT_INK, BORDER, CARD_PAD, CARD_WIDTH, CODE_FONT, DUCK_NAME,
+                                   HINT_FONT, INPUT_BG, MUTED, NAME_FONT, SURFACE, SURFACE_RAISED, TEXT, TEXT_FONT)
 
 
+# One card, four looks: a message, listening, thinking and typing.
+# Each show_* sets the status, the text, whether the input shows and which buttons sit at the bottom.
 @dataclass
 class Dialogue:
-    window: tk.Toplevel
-    bubble: tk.Label
+    card: Card
+    status: tk.Label
+    message: tk.Label
     entry: tk.Text
+    actions: tk.Frame
 
 
-def make_popup(root):
-    window = tk.Toplevel(root, bg=DIALOGUE_BG, padx=8, pady=8)
-    float_on_top(window)
-    window.geometry(f"{DIALOGUE_WIDTH}x{DIALOGUE_HEIGHT}")
-    window.withdraw()
-    return window
+def make_label(parent, font, colour, **options):
+    return tk.Label(parent, bg=SURFACE, fg=colour, font=font, bd=0, **options)
 
 
-def make_bubble(window):
-    bubble = tk.Label(window, text="Quack? Tell me what you're thinking.", bg="white", font=TEXT_FONT,
-                      justify="left", anchor="nw", wraplength=DIALOGUE_WIDTH - 30, padx=6, pady=6)
-    bubble.pack(fill="x")
-    return bubble
+def make_header(body):
+    header = tk.Frame(body, bg=SURFACE)
+    header.pack(fill="x")
+    make_label(header, NAME_FONT, ACCENT, text=DUCK_NAME).pack(side="left")
+    status = make_label(header, HINT_FONT, MUTED)
+    status.pack(side="right")
+    return status
 
 
-def make_entry(window):
-    entry = tk.Text(window, height=5, font=CODE_FONT, wrap="word", undo=True)
-    entry.pack(fill="both", expand=True, pady=(6, 0))
-    return entry
+def make_message(body):
+    message = make_label(body, TEXT_FONT, TEXT, justify="left", anchor="w", wraplength=CARD_WIDTH - 2 * CARD_PAD)
+    message.pack(fill="x", pady=(6, 0))
+    return message
 
 
-def make_footer(window, bubble):
-    footer = tk.Frame(window, bg=DIALOGUE_BG)
-    footer.pack(fill="x", side="bottom", pady=(6, 0))
-    tk.Label(footer, text="Ctrl+Enter sends · Esc closes", bg=DIALOGUE_BG, font=TEXT_FONT).pack(side="left")
-    tk.Button(footer, text="Copy reply", command=lambda: copy_text(window, bubble.cget("text"))).pack(side="right")
+def make_entry(body):
+    return tk.Text(body, height=4, font=CODE_FONT, wrap="word", undo=True, bg=INPUT_BG, fg=TEXT,
+                   insertbackground=TEXT, relief="flat", padx=8, pady=6, highlightthickness=1,
+                   highlightbackground=BORDER, highlightcolor=MUTED)
+
+
+def make_actions(body):
+    return tk.Frame(body, bg=SURFACE)
+
+
+# Tk keeps an emptied frame's old height, so the button row is unpacked when it has no buttons.
+def show_actions(actions, visible):
+    if visible:
+        actions.pack(fill="x", side="bottom", pady=(12, 0))
+    else:
+        actions.pack_forget()
+
+
+def make_dialogue(root, on_escape):
+    card = make_card(root)
+    status = make_header(card.body)
+    message = make_message(card.body)
+    actions = make_actions(card.body)
+    entry = make_entry(card.body)
+    card.window.bind("<Escape>", lambda event: on_escape())
+    return Dialogue(card, status, message, entry, actions)
+
+
+def make_button(parent, text, command, primary):
+    colours = (ACCENT, ACCENT_INK) if primary else (SURFACE_RAISED, TEXT)
+    button = tk.Label(parent, text=text, bg=colours[0], fg=colours[1], font=TEXT_FONT, padx=14, pady=4,
+                      cursor="hand2")
+    button.bind("<Button-1>", lambda event: command())
+    button.pack(side="right", padx=(8, 0))
+
+
+def set_buttons(dialogue, buttons):
+    for child in dialogue.actions.winfo_children():
+        child.destroy()
+    for text, command, primary in reversed(buttons):
+        make_button(dialogue.actions, text, command, primary)
+    show_actions(dialogue.actions, bool(buttons))
+
+
+def set_text(dialogue, status, message):
+    dialogue.status.config(text=status)
+    dialogue.message.config(text=message)
+
+
+def show_entry(dialogue, visible):
+    if visible:
+        dialogue.entry.pack(fill="x", pady=(10, 0))
+        dialogue.entry.focus_force()
+    else:
+        dialogue.entry.pack_forget()
+
+
+def show_message(dialogue, text, on_ok):
+    set_text(dialogue, "", text)
+    show_entry(dialogue, False)
+    set_buttons(dialogue, [("Copy", lambda: copy_text(dialogue.message, text), False), ("OK", on_ok, True)])
+
+
+def show_listening(dialogue, on_done):
+    set_text(dialogue, "listening", "I'm listening. Click me or Done when you've finished.")
+    show_entry(dialogue, False)
+    set_buttons(dialogue, [("Done", on_done, True)])
+
+
+def show_thinking(dialogue):
+    set_text(dialogue, "thinking", "Hmm, let me think...")
+    show_entry(dialogue, False)
+    set_buttons(dialogue, [])
+
+
+def show_typing(dialogue, on_send, on_cancel):
+    set_text(dialogue, "Ctrl+Enter to send", "What's on your mind?")
+    show_entry(dialogue, True)
+    dialogue.entry.bind("<Control-Return>", lambda event: send_typed(dialogue, on_send))
+    set_buttons(dialogue, [("Cancel", on_cancel, False), ("Send", lambda: send_typed(dialogue, on_send), True)])
 
 
 def copy_text(widget, text):
@@ -49,35 +127,9 @@ def read_entry(entry):
     return entry.get("1.0", "end-1c").strip()
 
 
-def send(dialogue, on_send):
+def send_typed(dialogue, on_send):
     text = read_entry(dialogue.entry)
+    dialogue.entry.delete("1.0", "end")
     if text:
-        dialogue.bubble.config(text=on_send(text))
-        dialogue.entry.delete("1.0", "end")
+        on_send(text)
     return "break"
-
-
-def make_dialogue(root, on_send):
-    window = make_popup(root)
-    bubble = make_bubble(window)
-    make_footer(window, bubble)
-    entry = make_entry(window)
-    dialogue = Dialogue(window, bubble, entry)
-    entry.bind("<Control-Return>", lambda event: send(dialogue, on_send))
-    window.bind("<Escape>", lambda event: hide_dialogue(dialogue))
-    return dialogue
-
-
-def is_open(dialogue):
-    return dialogue.window.state() == "normal"
-
-
-def show_dialogue(dialogue, x, y):
-    dialogue.window.deiconify()
-    place(dialogue.window, x, y)
-    dialogue.window.lift()
-    dialogue.entry.focus_force()
-
-
-def hide_dialogue(dialogue):
-    dialogue.window.withdraw()
