@@ -15,7 +15,7 @@ from quackalog.duck.window import make_label, make_window, place, show, to_photo
 
 GREETING = f"Quack! I'm {DUCK_NAME}. Click me to talk, double-click to type, drag me anywhere, right-click for more."
 NOT_HEARD = "Sorry, I didn't catch that. Click me and try again?"
-NO_VOICE = "I can't hear right now: voice needs Amazon Transcribe. Double-click me to type instead."
+NO_VOICE = "I can't hear right now. Check your mic, or double-click me to type instead."
 
 
 @dataclass

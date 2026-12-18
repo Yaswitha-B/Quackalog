@@ -1,76 +1,50 @@
-import asyncio
 import queue
 import sys
 import threading
 from dataclasses import dataclass
+from functools import cache
 
+import numpy
 import sounddevice
-from aws_sdk_transcribe_streaming import AsyncTranscribeStreamingClient, AsyncTranscribeStreamingConfig
-from aws_sdk_transcribe_streaming.models import AudioEvent, AudioStreamAudioEvent, LanguageCode, MediaEncoding
-from smithy_http.aio.crt import AWSCRTHTTPClient
+from faster_whisper import WhisperModel
 
-from quackalog.core.settings import AWS_REGION
-from quackalog.duck.config import CHUNK_FRAMES, SAMPLE_RATE, TRANSCRIBE_TIMEOUT_S
-from quackalog.store.db import session
+from quackalog.duck.config import CHUNK_FRAMES, SAMPLE_RATE, WHISPER_MODEL
 
 
-# The mic thread drops audio chunks into `audio`; a background thread streams them to
-# Amazon Transcribe and puts the final text into `heard` when the mic stops (None ends the stream).
-# `heard` gets None instead of text when Transcribe can't be reached.
-# The Transcribe SDK can't read `aws login` sessions, so boto3 hands it plain keys.
+# Offline speech to text with Whisper, so voice works on the free AWS plan.
+# The mic drops audio chunks into `audio`; a background thread loads the model while you talk,
+# then transcribes everything once the mic stops (None ends the audio) and puts the text in `heard`.
+# `heard` gets None instead of text if the mic or the model fails.
 @dataclass
 class Listening:
     mic: sounddevice.RawInputStream
     audio: queue.Queue
 
 
-def aws_keys():
-    keys = session().get_credentials().get_frozen_credentials()
-    return {"aws_access_key_id": keys.access_key, "aws_secret_access_key": keys.secret_key,
-            "aws_session_token": keys.token}
+@cache
+def load_model():
+    return WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
 
 
-async def make_client():
-    config = await AsyncTranscribeStreamingConfig.resolve(region=AWS_REGION, transport=AWSCRTHTTPClient(),
-                                                          **aws_keys())
-    return AsyncTranscribeStreamingClient(config=config)
+def collect_audio(audio):
+    return b"".join(iter(audio.get, None))
 
 
-async def send_audio(stream, audio):
-    try:
-        while (chunk := await asyncio.to_thread(audio.get)) is not None:
-            await stream.input_stream.send(AudioStreamAudioEvent(value=AudioEvent(audio_chunk=chunk)))
-    finally:
-        await stream.input_stream.close()
+def to_samples(raw):
+    return numpy.frombuffer(raw, dtype=numpy.int16).astype(numpy.float32) / 32768
 
 
-def final_text(event):
-    transcript = event.value.transcript
-    results = transcript.results if transcript else None
-    return " ".join(r.alternatives[0].transcript for r in results or [] if not r.is_partial and r.alternatives)
-
-
-async def collect_text(stream):
-    _, output = await stream.await_output()
-    parts = [final_text(event) async for event in output]
-    return " ".join(part for part in parts if part)
-
-
-async def transcribe(audio):
-    async with await make_client() as client:
-        stream = await client.start_stream_transcription(language_code=LanguageCode.EN_US,
-                                                         media_sample_rate_hertz=SAMPLE_RATE,
-                                                         media_encoding=MediaEncoding.PCM)
-        async with stream:
-            _, text = await asyncio.gather(send_audio(stream, audio), collect_text(stream))
-    return text
+def transcribe(model, raw):
+    segments, _ = model.transcribe(to_samples(raw), language="en", vad_filter=True)
+    return " ".join(segment.text.strip() for segment in segments)
 
 
 def transcribe_into(audio, heard):
     try:
-        heard.put(asyncio.run(asyncio.wait_for(transcribe(audio), TRANSCRIBE_TIMEOUT_S)))
+        model = load_model()
+        heard.put(transcribe(model, collect_audio(audio)))
     except Exception as error:
-        print(f"Transcribe failed: {error}", file=sys.stderr)
+        print(f"Voice failed: {error}", file=sys.stderr)
         heard.put(None)
 
 

@@ -15,7 +15,7 @@ The desktop duck: a small pet that walks and idles around your Windows screen.
 - **How do I send it back to walking?** Right-click, then Roam.
 - **How do I know it wants my attention?** It quacks and shows a bubble. The bubble stays until you press OK or click the duck.
 - **Can I copy what it said?** Press Copy on the bubble.
-- **Can I call it by name?** Not yet. That needs the mic on all the time, which is costly with Amazon Transcribe.
+- **Can I call it by name?** Not yet. That needs the mic on all the time.
 - **How do I quit?** Right-click, then Quit.
 
 ## Look
@@ -32,7 +32,7 @@ The desktop duck: a small pet that walks and idles around your Windows screen.
 - `dialogue.py`: what's in the bubble: message, listening, thinking, typing.
 - `pointer.py`: tells click, double-click and drag apart.
 - `menu.py`: the right-click menu.
-- `voice.py`: mic to Amazon Transcribe.
+- `voice.py`: mic to text, offline with Whisper (`base.en`, downloads about 145 MB on first use).
 - `sound.py`: the quack.
 - `reply.py`: placeholder answer until Bedrock.
 - `main.py`: ties them together.
