@@ -1,5 +1,7 @@
 import queue
-from dataclasses import dataclass
+import sys
+import threading
+from dataclasses import dataclass, field
 
 from quackalog.duck.card import close_card, is_open, layout_card, open_card
 from quackalog.duck.config import DUCK_NAME, DUCK_SIZE, NAP_MS, TICK_MS
@@ -16,6 +18,7 @@ from quackalog.duck.window import make_label, make_window, place, show, to_photo
 GREETING = f"Quack! I'm {DUCK_NAME}. Click me to talk, double-click to type, drag me anywhere, right-click for more."
 NOT_HEARD = "Sorry, I didn't catch that. Click me and try again?"
 NO_VOICE = "I can't hear right now. Check your mic, or double-click me to type instead."
+NO_BRAIN = "Quack, my brain isn't answering right now. Try again in a moment?"
 
 
 @dataclass
@@ -25,7 +28,8 @@ class App:
     photos: dict
     duck: Duck
     dialogue: object
-    heard: queue.Queue
+    heard: queue.Queue = field(default_factory=queue.Queue)
+    replies: queue.Queue = field(default_factory=queue.Queue)
     listening: object = None
 
 
@@ -55,8 +59,26 @@ def say(app, text):
     present(app)
 
 
+def reply_into(text, replies):
+    try:
+        replies.put(reply(text))
+    except Exception as error:
+        print(f"Reply failed: {error}", file=sys.stderr)
+        replies.put(NO_BRAIN)
+
+
+# The brain takes a few seconds, so it runs on its own thread and tick() picks up the answer.
+def think(app, text):
+    show_thinking(app.dialogue)
+    present(app)
+    threading.Thread(target=reply_into, args=(text, app.replies), daemon=True).start()
+
+
 def answer(app, text):
-    say(app, reply(text) if text else NOT_HEARD)
+    if text:
+        think(app, text)
+    else:
+        say(app, NOT_HEARD)
 
 
 def start_listen(app):
@@ -138,13 +160,15 @@ def on_heard(app, text):
         answer(app, text)
 
 
-def check_heard(app):
-    if not app.heard.empty():
-        on_heard(app, app.heard.get())
+# Worker threads never touch Tk; they drop results in a queue that the UI thread empties here.
+def take(inbox, handle):
+    if not inbox.empty():
+        handle(inbox.get())
 
 
 def tick(app):
-    check_heard(app)
+    take(app.heard, lambda text: on_heard(app, text))
+    take(app.replies, lambda text: say(app, text))
     app.duck.paused = app.duck.sitting or is_open(card(app))
     step(app.duck, max_x(app.root))
     frames = app.photos[(app.duck.action, app.duck.direction)]
@@ -156,7 +180,7 @@ def tick(app):
 def make_app():
     root = make_window()
     app = App(root, make_label(root), to_photos(load_animations()),
-              Duck(x=max_x(root) // 2, y=ground_y(root)), None, queue.Queue())
+              Duck(x=max_x(root) // 2, y=ground_y(root)), None)
     app.dialogue = make_dialogue(root, lambda: on_escape(app))
     return app
 
