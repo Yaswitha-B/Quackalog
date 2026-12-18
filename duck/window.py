@@ -5,12 +5,16 @@ from PIL import ImageTk
 from config import KEY_COLOUR
 
 
+def float_on_top(window):
+    window.overrideredirect(True)
+    window.attributes("-topmost", True)
+
+
 # A frameless, always-on-top window whose KEY_COLOUR pixels are see-through.
 # -transparentcolor works only on Windows, so run this with Windows Python.
 def make_window():
     root = tk.Tk()
-    root.overrideredirect(True)
-    root.attributes("-topmost", True)
+    float_on_top(root)
     root.attributes("-transparentcolor", KEY_COLOUR)
     root.config(bg=KEY_COLOUR)
     root.bind("<Button-3>", lambda event: root.destroy())

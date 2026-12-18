@@ -11,6 +11,7 @@ class Duck:
     action: str = "idle"
     ticks_left: int = 0
     tick_count: int = 0
+    paused: bool = False
 
 
 def clamp(value, low, high):
@@ -30,10 +31,13 @@ def walk(duck, max_x):
 
 
 def step(duck, max_x):
+    duck.tick_count += 1
+    if duck.paused:
+        duck.action = "idle"
+        return
     if duck.ticks_left == 0:
         pick_action(duck)
     duck.ticks_left -= 1
-    duck.tick_count += 1
     if duck.action == "walk":
         walk(duck, max_x)
 
