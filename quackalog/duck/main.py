@@ -2,10 +2,11 @@ import sys
 
 from quackalog.core.background import in_thread
 from quackalog.core.local_state import duck_name_or_default, saved_token
-from quackalog.duck.app import App, ask_for_text, card, is_busy, is_free, say, take
+from quackalog.core.lock import was_called
+from quackalog.duck.app import App, ask_for_text, card, is_awake, is_busy, is_free, notice, say, take
 from quackalog.duck.card import is_open
 from quackalog.duck.config import DUCK_SIZE, TICK_MS
-from quackalog.duck.controls import bind_controls, on_escape
+from quackalog.duck.controls import bind_controls, on_escape, wake
 from quackalog.duck.dialogue import make_dialogue
 from quackalog.duck.inbox import jump, show_next, start_alert
 from quackalog.duck.mention import MentionList
@@ -47,15 +48,17 @@ def show_answer(app):
         on_heard(app, app.heard.get())
     elif not app.drafts.empty():
         ask_for_text(app, *app.drafts.get())
-    else:
-        take(app.replies, lambda text: say(app, text))
+    elif not app.replies.empty():
+        say(app, app.replies.get())
+    elif not is_open(card(app)):
+        take(app.notices, lambda text: notice(app, text))
 
 
 # Worker results and mail become bubbles here, on the UI thread.
 def show_news(app):
     if app.listening:
         take(app.hints, lambda text: listen_bubble(app, text))
-    if not is_busy(app):
+    if is_awake(app) and not is_busy(app):
         show_answer(app)
     if is_free(app):
         take(app.greetings, lambda text: say_hello(app, text))
@@ -75,6 +78,8 @@ def move_duck(app):
 
 
 def tick(app):
+    if was_called(app.repo):
+        wake(app)
     show_news(app)
     move_duck(app)
     app.root.after(TICK_MS, tick, app)
@@ -99,7 +104,8 @@ def make_mailbox():
 
 def make_app():
     root = make_window()
-    app = App(root, make_label(root), to_photos(load_animations()), make_duck(), None, make_mailbox())
+    app = App(root, make_label(root), to_photos(load_animations()), make_duck(), None, make_mailbox(),
+              require_repo())
     app.dialogue = make_dialogue(root, lambda: on_escape(app))
     MentionList(app.dialogue.entry, lambda: app.names)
     return app
@@ -110,7 +116,7 @@ def main(on_ready):
     bind_controls(app)
     on_ready()
     app.mailbox.start()
-    in_thread(watch_pushes, app.mailbox, require_repo())
+    in_thread(watch_pushes, app.mailbox, app.repo)
     in_thread(share_waiting_decisions, app.mailbox)
     in_thread(greet, app)
     load_names(app)

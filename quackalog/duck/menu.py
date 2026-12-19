@@ -24,5 +24,6 @@ def add_item(menu, label, command):
         menu.add_separator()
 
 
-def bind_menu(widget, menu):
-    widget.bind("<Button-3>", lambda event: menu.tk_popup(event.x_root, event.y_root))
+# Made again each time, so a label can say how things are now, such as Mute or Unmute.
+def bind_menu(widget, get_items):
+    widget.bind("<Button-3>", lambda event: make_menu(widget, get_items()).tk_popup(event.x_root, event.y_root))

@@ -2,7 +2,7 @@ import sys
 import time
 
 from quackalog.core.background import LOG_FILE, last_log_line, spawn_module
-from quackalog.core.lock import forget_pid, has_pid, is_locked
+from quackalog.core.lock import call_duck, forget_pid, has_pid, is_locked
 from quackalog.git.git_info import require_repo
 from quackalog.team.whose import code_or_exit
 
@@ -17,7 +17,9 @@ def run():
     root = require_repo()
     code_or_exit()
     if is_locked(root):
-        sys.exit("The duck is already running for this repo.")
+        call_duck(root)
+        print("Your duck is already out, so I called it.")
+        return
     forget_pid(root)
     wait_until_out(spawn_module("quackalog.cli.duck_process", root), root)
     if not has_pid(root):

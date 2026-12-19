@@ -3,8 +3,10 @@ import sys
 from dataclasses import dataclass, field
 
 from quackalog.core.background import in_thread
+from quackalog.core.text import section
 from quackalog.duck.card import close_card, is_open, open_card
-from quackalog.duck.dialogue import is_typing, show_message, show_typing
+from quackalog.duck.config import NOTICE_MS
+from quackalog.duck.dialogue import is_typing, show_choices, show_message, show_typing, shown_text
 from quackalog.duck.motion import Duck
 from quackalog.duck.sound import quack
 from quackalog.duck.todo_panel import TodoPanel
@@ -23,17 +25,20 @@ class App:
     duck: Duck
     dialogue: object
     mailbox: Mailbox
+    repo: object
     heard: queue.Queue = field(default_factory=queue.Queue)
     hints: queue.Queue = field(default_factory=queue.Queue)
     replies: queue.Queue = field(default_factory=queue.Queue)
     greetings: queue.Queue = field(default_factory=queue.Queue)
     drafts: queue.Queue = field(default_factory=queue.Queue)
+    notices: queue.Queue = field(default_factory=queue.Queue)
     names: list = field(default_factory=list)
     teammates: list = field(default_factory=list)
     todos: TodoPanel = None
     listening: object = None
     greeted: bool = False
     alert: dict = None
+    nap_timer: str = ""
 
 
 def card(app):
@@ -52,6 +57,23 @@ def say(app, text):
     quack()
     show_message(app.dialogue, text, lambda: close(app))
     present(app)
+
+
+def show_list(app, title, lines):
+    show_message(app.dialogue, section(title, lines), lambda: close(app))
+    present(app)
+
+
+def close_notice(app, text):
+    if shown_text(app.dialogue) == text and not is_busy(app):
+        close(app)
+
+
+# A quiet bubble that goes away by itself, for good news that needs no answer.
+def notice(app, text):
+    show_choices(app.dialogue, text, [])
+    present(app)
+    app.root.after(NOTICE_MS, close_notice, app, text)
 
 
 def ask_for_text(app, prompt, on_send, text=""):
@@ -91,7 +113,11 @@ def close_and(app, work, *details):
 
 # The greeting and mail wait while a bubble is open or the duck naps.
 def is_free(app):
-    return not is_open(card(app)) and app.root.state() == "normal"
+    return not is_open(card(app)) and is_awake(app)
+
+
+def is_awake(app):
+    return app.root.state() == "normal"
 
 
 # Nothing may replace the bubble while the person is talking or typing in it.

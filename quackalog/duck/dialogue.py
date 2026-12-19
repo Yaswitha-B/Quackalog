@@ -97,6 +97,10 @@ def set_buttons(dialogue, buttons):
     show_actions(dialogue.actions, bool(buttons))
 
 
+def shown_text(dialogue):
+    return dialogue.message.get("1.0", "end-1c")
+
+
 def set_text(dialogue, status, message):
     fill_message(dialogue.message, message)
     is_long = count_rows(dialogue.message) > MESSAGE_ROWS

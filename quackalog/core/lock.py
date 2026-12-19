@@ -53,5 +53,17 @@ def forget_pid(repo_root):
     repo_file(repo_root, "pid").unlink(missing_ok=True)
 
 
+# How `duck run` calls back a duck that is napping: it leaves a file, and the duck takes it away.
+def call_duck(repo_root):
+    repo_file(repo_root, "call").touch()
+
+
+def was_called(repo_root):
+    note = repo_file(repo_root, "call")
+    called = note.exists()
+    note.unlink(missing_ok=True)
+    return called
+
+
 def saved_pid(repo_root):
     return int(repo_file(repo_root, "pid").read_text())

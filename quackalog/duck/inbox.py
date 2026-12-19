@@ -1,6 +1,6 @@
 from functools import partial
 
-from quackalog.duck.app import ask_for_text, close_and, present, problem_with, take
+from quackalog.duck.app import ask_for_text, close_and, is_awake, present, problem_with, take
 from quackalog.duck.config import ALERT_QUACK_TICKS
 from quackalog.duck.dialogue import show_choices
 from quackalog.duck.mail import heading, mail_buttons
@@ -26,6 +26,8 @@ def send_reply(app, message, text):
     problem = problem_with(app.mailbox.send, chat(message["from"], text))
     if problem:
         app.drafts.put((problem, partial(close_and, app, send_reply, app, message), text))
+    else:
+        app.notices.put(f"Sent to {message['name']}.")
 
 
 def reply_to(app, message):
@@ -64,7 +66,7 @@ def show_next(app):
 
 
 def is_quack_due(app):
-    return app.duck.tick_count % ALERT_QUACK_TICKS == 0 and app.root.state() == "normal" and not app.listening
+    return app.duck.tick_count % ALERT_QUACK_TICKS == 0 and is_awake(app) and not app.listening
 
 
 # The duck jumps and quacks until the alert is answered. Returns how high it is now.

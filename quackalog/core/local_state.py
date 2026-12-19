@@ -78,6 +78,14 @@ def save_duck_name(duck_name):
     save_value(USER_FILE, "duck_name", duck_name)
 
 
+def is_muted():
+    return read_json(USER_FILE).get("muted", False)
+
+
+def save_muted(muted):
+    save_value(USER_FILE, "muted", muted)
+
+
 def saved_repo_code(repo_root):
     return read_json(REPOS_FILE).get(str(repo_root))
 

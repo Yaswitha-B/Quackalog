@@ -18,8 +18,11 @@ def use_empty_home(test):
         patcher = patch(f"quackalog.{module}.LOCAL_DIR", Path(folder.name))
         patcher.start()
         test.addCleanup(patcher.stop)
+    locks = patch("quackalog.core.lock.LOCK_DIR", Path(folder.name) / "locks")
+    locks.start()
+    test.addCleanup(locks.stop)
 
 
 def offline_app():
     return App(root=None, label=None, photos={}, duck=SimpleNamespace(x=0, y=0), dialogue=None,
-               mailbox=Mailbox("me", CODE, "token"))
+               mailbox=Mailbox("me", CODE, "token"), repo=None)

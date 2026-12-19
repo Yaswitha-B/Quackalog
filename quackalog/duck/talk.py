@@ -5,9 +5,11 @@ from functools import partial
 from quackalog.brain.draft import draft_command
 from quackalog.brain.respond import respond
 from quackalog.core.background import in_thread
+from quackalog.core.text import clip
 from quackalog.duck.app import ask_for_text, ask_if_online, close, close_and, present, problem_with, say
 from quackalog.duck.dialogue import show_listening, show_thinking
 from quackalog.duck.voice import start_listening, stop_listening
+from quackalog.network.actions import TEAM
 from quackalog.network.commands import is_command, mention_names, run_command, teammates
 
 LISTENING = "I'm listening. Click me or Done when you've finished."
@@ -15,6 +17,7 @@ NOT_HEARD = "Sorry, I didn't catch that. Click me and try again?"
 NO_VOICE = "I can't hear right now. Check your mic, or double-click me to type instead."
 NO_BRAIN = "Quack, my brain isn't answering right now. Try again in a moment?"
 PROMPT = "What's on your mind? To reach a teammate, start with @name or @team. For a task: @name task ..."
+NO_TEAMMATES = "Nobody else is on your team here yet, so there's nobody to send this to."
 CONFIRM = "Shall I send this? Change anything you like first."
 
 
@@ -38,11 +41,17 @@ def think(app, text):
     in_thread(reply_into, app, text)
 
 
+def is_for_empty_team(app, text):
+    return bool(app.names) and not app.teammates and text.lower().startswith(f"@{TEAM}")
+
+
 # A command that could not be sent comes back in the typing box, with the reason.
 def send_command(app, text):
-    problem = run_command(app.mailbox, text)
+    problem = NO_TEAMMATES if is_for_empty_team(app, text) else run_command(app.mailbox, text)
     if problem:
         app.drafts.put((problem, partial(answer, app), text))
+    else:
+        app.notices.put(clip(f"Sent: {text}"))
 
 
 def answer(app, text):
