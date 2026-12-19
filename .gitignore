@@ -12,3 +12,4 @@ venv/
 .mypy_cache/
 .vscode/*
 !.vscode/tasks.json
+docs/todo.md
