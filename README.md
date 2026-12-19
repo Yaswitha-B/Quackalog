@@ -101,3 +101,11 @@ python -m unittest
 ```
 
 The code is in `quackalog/`, one folder per job. `deploy/` sets up your own network on AWS, and [network](docs/network.md) says how. Everything we used that we didn't write is in [references](docs/references.md).
+
+## Licence
+
+Copyright (C) 2026 Yaswitha ([Yaswitha-B](https://github.com/Yaswitha-B)).
+
+Quackalog is free software under the [GNU Affero General Public License, version 3](LICENSE). You can use, change and share it. If you share a changed version, or let people use one over a network, you must give them its source code under the same licence. It comes with no warranty.
+
+For a different licence, such as for a closed product, ask the author.
