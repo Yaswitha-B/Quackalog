@@ -26,26 +26,25 @@ def send(client, connection_id, data):
 def push_one(client, row, message):
     try:
         send(client, id_after(row["sk"]), message)
-        return True
     except client.exceptions.GoneException:
         delete(row["pk"], row["sk"])
-        return False
 
 
-# True if at least one of the person's ducks got it.
 def push(client, user_id, message):
-    connections = [row for row in person_rows(user_id, "CONN#") if row["code"] == message["code"]]
-    return any([push_one(client, row, message) for row in connections])
+    for row in person_rows(user_id, "CONN#"):
+        if row["code"] == message["code"]:
+            push_one(client, row, message)
 
 
 def message(user_id, code, kind, text, **extra):
     return {"from": user_id, "name": nickname(user_id), "code": code, "kind": kind, "text": text, "time": now(), **extra}
 
 
-# Straight to the duck if it is online. If not, it is kept until that duck collects it.
+# Always kept in the mailbox until a duck says it has saved it, because a laptop
+# that fell asleep still looks online for a few minutes.
 def deliver(client, to, msg):
-    if not push(client, to, msg):
-        put(to, message_key(msg["code"], msg["time"]), **msg)
+    put(to, message_key(msg["code"], msg["time"]), **msg)
+    push(client, to, msg)
 
 
 def deliver_to_member(client, to, msg):

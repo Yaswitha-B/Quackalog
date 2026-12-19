@@ -16,13 +16,12 @@ How ducks on one team give each other tasks and talk, live.
 1. When `duck run` starts, the duck opens a WebSocket to API Gateway with its user id, private token and team code.
 2. On `$connect`, the Lambda checks the token and that the user is on that team, then saves the connection.
 3. A duck sends a `task`, `status` or `chat` action.
-4. The Lambda finds the receiver's open connections and pushes it to them. It is not stored.
-5. If the receiver is offline, the Lambda puts it in their mailbox in DynamoDB. Their duck collects it on the next connect, then deletes that copy.
+4. The Lambda puts the message in the receiver's mailbox in DynamoDB, then pushes it to their open connections.
+5. The receiver's duck saves the message and confirms it, and the Lambda deletes the mailbox copy. If the duck was offline, it collects the message on the next connect.
 6. The receiving duck saves it on the laptop first, then shows it. A task also becomes a to-do there.
 
 ```
-duck A --action--> API Gateway --> Lambda --> duck B online?  yes: push it
-                                                              no:  DynamoDB mailbox, until duck B connects
+duck A --action--> API Gateway --> Lambda --> DynamoDB mailbox --> duck B, now or when it next connects
 ```
 
 ## AWS pieces
@@ -49,7 +48,7 @@ API Gateway picks the route from the message's `action`.
 | `chat` | Deliver to one teammate, or to everyone but the sender |
 | `ask` | Answer a question: sign up, make or join a team, list members, share or read decisions, collect waiting messages |
 
-"Deliver" means: push it, or put it in the mailbox if nobody got it.
+"Deliver" means: put it in the mailbox, then push it to the receiver's open connections.
 
 The connect URL is `wss://<api>/prod?user=<userId>&code=<code>`, with the token in an `Authorization` header. A duck that has not signed up yet connects with neither, and all it can do is sign up.
 
@@ -136,7 +135,7 @@ Full table in [db.md](db.md).
 - The `websockets` library pings every 20 seconds, because API Gateway drops a connection idle for 10 minutes. Pings are free.
 - When the socket closes (after 2 hours, or a network drop), it reconnects and empties the mailbox.
 
-Known gap: if a laptop sleeps or loses its network, API Gateway can think the duck is still online for up to 10 minutes. A message sent then is lost, because it is not stored. Having the duck confirm each message would fix this.
+If a laptop sleeps or loses its network, API Gateway can think the duck is still online for up to 10 minutes. A message sent then is not lost: the duck never confirmed it, so it is still in the mailbox on the next connect.
 
 ## In the duck window
 
@@ -201,4 +200,4 @@ On the Free plan, Lambda and DynamoDB stay inside their always-free amounts at t
 | Lambda | 1M requests free | free |
 | DynamoDB | 25 GB free | free |
 
-Total: under one cent a month. A broadcast to a team of n writes one row per offline teammate, still free at team size.
+Total: under one cent a month. A broadcast to a team of n writes and deletes one row per teammate, still free at team size.

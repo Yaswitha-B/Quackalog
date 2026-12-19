@@ -1,6 +1,6 @@
 # Database design
 
-DynamoDB holds only what teammates must share: the team list, and a mailbox for messages to someone who is offline. Everything that is only yours stays on your laptop.
+DynamoDB holds only what teammates must share: the team list, and a mailbox for messages a duck hasn't saved yet. Everything that is only yours stays on your laptop.
 
 ## Questions the app asks
 
@@ -23,14 +23,14 @@ Only the Lambda. The duck asks it questions over the WebSocket, so nobody needs 
 **Why one table?**
 Every question above is one query on one table, and DynamoDB has no joins, so splitting into tables only adds wiring.
 
-**Why is a message not stored when the teammate is online?**
-It goes straight to their duck over the WebSocket, so storing it too would only be a second copy. If they are offline it waits in their mailbox, and their duck deletes it after collecting it.
+**Why is a message stored even when the teammate is online?**
+A laptop that fell asleep still looks online for a few minutes, so a message sent straight to it could be lost. The mailbox keeps a copy until their duck says it has saved the message, usually within a second.
 
 **Why one mailbox copy per teammate for a broadcast?**
 Each teammate collects and deletes their own copy, without tracking who has read it.
 
 **How long does a mailbox row wait?**
-Until the receiver's duck collects it. There is no time limit for now. If rows ever pile up, the plan is a 100-day limit, using the table's TTL on `expires`.
+Until the receiver's duck confirms it. There is no time limit for now. If rows ever pile up, the plan is a 100-day limit, using the table's TTL on `expires`.
 
 **Why are to-dos on the laptop?**
 Only their owner works from them. One list holds your own (marked self), the ones teammates gave you (marked with who), and a copy of each one you gave, so you can see how it is going. When you change a teammate's task, your duck sends the new status to the giver's duck.

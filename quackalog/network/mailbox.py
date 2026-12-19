@@ -20,8 +20,8 @@ def sent_by(message):
 
 
 # Everything the duck window needs from the network. Messages come live, or from
-# the team's mailbox if I was offline; each is saved on this laptop
-# first, then shown through `mail` or `alerts`, and marked seen once it is answered.
+# the team's mailbox if I was offline. Each is saved on this laptop, confirmed so the
+# mailbox can delete it, shown through `mail` or `alerts`, and marked seen once answered.
 class Mailbox:
     def __init__(self, user_id, code, token):
         self.user_id = user_id
@@ -29,8 +29,9 @@ class Mailbox:
         self.mail = queue.Queue()
         self.alerts = queue.Queue()
         self.seen = set()
+        self.saving = threading.Lock()
         self.collected = threading.Event()
-        self.link = Link(user_id, token, code, self.receive, self.collect)
+        self.link = Link(user_id, token, code, self.receive_live, self.collect)
 
     def start(self):
         self.seen.update(map(sent_by, all_messages(self.code)))
@@ -45,9 +46,13 @@ class Mailbox:
             inbox = self.alerts if is_alert(message) else self.mail
             inbox.put(with_warning(message, require_repo()))
 
+    # The same message can come live and from the mailbox at once, so only one thread saves at a time.
     def receive(self, message):
-        if sent_by(message) in self.seen:
-            return
+        with self.saving:
+            if sent_by(message) not in self.seen:
+                self.save(message)
+
+    def save(self, message):
         self.seen.add(sent_by(message))
         if message["kind"] == "task":
             add_todo(self.code, new_todo(message["text"], message["task_id"], **{"from": message["from"], "name": message["name"]}))
@@ -59,7 +64,22 @@ class Mailbox:
     def receive_all(self, messages):
         for message in messages:
             self.receive(message)
+        self.confirm(messages)
+
+    def confirm(self, messages):
         self.ask("collected", times=[message["time"] for message in messages])
+
+    # Confirmed on another thread, because the answer comes in on the link's own.
+    def receive_live(self, message):
+        self.receive(message)
+        in_thread(self.try_to_confirm, message)
+
+    # If this fails, the message comes again on the next connect and is confirmed then.
+    def try_to_confirm(self, message):
+        try:
+            self.confirm([message])
+        except NETWORK_ERRORS as error:
+            print(f"Message not confirmed: {error!r}", file=sys.stderr)
 
     # Runs on every connect. The mailbox comes in batches, and each is deleted only after it is saved here.
     def collect(self):
