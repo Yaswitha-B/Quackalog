@@ -6,6 +6,7 @@ from quackalog.core.settings import LOCAL_DIR
 USER_FILE = "user.json"
 REPOS_FILE = "repos.json"
 PUSHES_FILE = "pushes.json"
+OPENED_FILE = "opened.json"
 
 
 def read_json(name):
@@ -30,6 +31,14 @@ def saved_push_time(repo_root):
 
 def save_push_time(repo_root, time):
     save_value(PUSHES_FILE, str(repo_root), time)
+
+
+def saved_open_time(repo_root):
+    return read_json(OPENED_FILE).get(str(repo_root))
+
+
+def save_open_time(repo_root, time):
+    save_value(OPENED_FILE, str(repo_root), time)
 
 
 def saved_user_id():

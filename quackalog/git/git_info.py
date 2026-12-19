@@ -1,7 +1,10 @@
 import configparser
-import subprocess
 import sys
 from pathlib import Path
+
+from quackalog.core.command import output_of
+
+WSL_GIT = ["wsl", "-e", "git"]
 
 
 def find_repo_root(start):
@@ -28,11 +31,7 @@ def load_git_config(repo_root):
 
 # On Windows, git and its user settings may live only inside WSL.
 def wsl_git_value(key):
-    try:
-        result = subprocess.run(["wsl", "-e", "git", "config", "--global", key], capture_output=True, text=True)
-    except FileNotFoundError:
-        return None
-    return result.stdout.strip() or None
+    return output_of([*WSL_GIT, "config", "--global", key]).strip() or None
 
 
 def user_value(config, key):

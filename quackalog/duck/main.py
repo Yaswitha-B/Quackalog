@@ -15,6 +15,7 @@ from quackalog.duck.reply import reply
 from quackalog.duck.sound import quack
 from quackalog.duck.sprites import load_animations
 from quackalog.duck.voice import start_listening, stop_listening
+from quackalog.duck.welcome import welcome_back
 from quackalog.duck.window import make_label, make_window, place, show, to_photos, work_area_bottom
 from quackalog.git.git_info import require_repo
 from quackalog.network.actions import chat
@@ -41,6 +42,7 @@ class App:
     mailbox: Mailbox
     heard: queue.Queue = field(default_factory=queue.Queue)
     replies: queue.Queue = field(default_factory=queue.Queue)
+    greetings: queue.Queue = field(default_factory=queue.Queue)
     listening: object = None
 
 
@@ -145,6 +147,16 @@ def show_mail(app, message):
     present(app)
 
 
+# Reads AWS, so it runs on its own thread. The duck still says hello if that fails.
+def greet(app, repo_root):
+    try:
+        text = welcome_back(app.mailbox, repo_root)
+    except Exception as error:
+        print(f"Welcome back failed: {error!r}", file=sys.stderr)
+        text = None
+    app.greetings.put(text or GREETING)
+
+
 def list_tasks(app):
     if app.mailbox.load_tasks() == 0:
         app.replies.put(NO_TASKS)
@@ -227,6 +239,8 @@ def tick(app):
     take(app.heard, lambda text: on_heard(app, text))
     take(app.replies, lambda text: say(app, text))
     if is_free(app):
+        take(app.greetings, lambda text: say(app, text))
+    if is_free(app):
         take(app.mailbox.mail, lambda message: show_mail(app, message))
     app.duck.paused = app.duck.sitting or is_open(card(app))
     step(app.duck, max_x(app.root))
@@ -253,7 +267,8 @@ def main():
     app = make_app()
     bind_controls(app)
     app.mailbox.start()
-    in_thread(watch_pushes, app.mailbox, require_repo())
-    say(app, GREETING)
+    repo_root = require_repo()
+    in_thread(watch_pushes, app.mailbox, repo_root)
+    in_thread(greet, app, repo_root)
     tick(app)
     app.root.mainloop()

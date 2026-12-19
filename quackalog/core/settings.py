@@ -25,3 +25,6 @@ CONTEXT_ROWS = 5
 CONTEXT_LINE_LENGTH = 160
 SUMMARY_EVERY = 10
 COMMITS_REFRESH_SECONDS = 300
+
+# Lines per section when the duck welcomes you back, so the bubble fits on screen.
+WELCOME_ROWS = 3

@@ -1,8 +1,10 @@
 import subprocess
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from quackalog.core.command import NO_WINDOW
 from quackalog.core.settings import LOCAL_DIR
 
 LOG_FILE = LOCAL_DIR / "duck.log"
@@ -10,6 +12,12 @@ LOG_FILE = LOCAL_DIR / "duck.log"
 
 def in_thread(work, *details):
     threading.Thread(target=work, args=details, daemon=True).start()
+
+
+# Results come back in the order of `items`.
+def in_parallel(work, items):
+    with ThreadPoolExecutor() as pool:
+        return list(pool.map(work, items))
 
 
 # pythonw runs without a console window on Windows; elsewhere plain python is fine.
@@ -28,7 +36,7 @@ def spawn(command, **options):
         stdin=subprocess.DEVNULL,
         stdout=log,
         stderr=log,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        creationflags=NO_WINDOW,
         start_new_session=True,
         **options,
     )

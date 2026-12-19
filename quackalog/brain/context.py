@@ -1,9 +1,9 @@
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
 from functools import cache
 
 from quackalog.brain.summary import saved_summary
+from quackalog.core.background import in_parallel
 from quackalog.core.settings import COMMITS_REFRESH_SECONDS, CONTEXT_LINE_LENGTH, CONTEXT_ROWS
 from quackalog.git.git_info import load_git_config, origin_path, require_repo
 from quackalog.git.github import recent_commits
@@ -86,6 +86,5 @@ def section(title, lines):
 
 def build_context(user_id, code):
     names = {**member_names(code), user_id: "You"}
-    with ThreadPoolExecutor() as pool:
-        found = list(pool.map(lambda source: read_source(source, user_id, code, names), SOURCES.values()))
+    found = in_parallel(lambda source: read_source(source, user_id, code, names), SOURCES.values())
     return "\n\n".join(section(title, lines) for title, lines in zip(SOURCES, found) if lines)
