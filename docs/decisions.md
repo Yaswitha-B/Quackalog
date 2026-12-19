@@ -21,7 +21,7 @@ On your profile in DynamoDB, so teammates' ducks can see it, and in `~/.quackalo
 So nothing lands in teammates' git. `~` is the home folder on both Windows and Linux.
 
 **Which AI does the duck use?**
-Strands Agents, AWS's open-source agent library. It runs a free local model through Ollama now, and switches to Bedrock by changing `BRAIN` in `core/settings.py`. The brain is called only when you send the duck a message.
+Strands Agents, AWS's open-source agent library. It runs a free local model through Ollama now, and switches to Bedrock by changing `BRAIN` in `core/settings.py`. It runs only when you talk to the duck, for `duck journal` and `duck summarize`, and once a week to finish last week's summary.
 
 **How are replies kept quick on a laptop?**
 Short answers, a short prompt, and the model stays loaded for 30 minutes after the last message. If it is still slow, set `OLLAMA_MODEL` to `llama3.2:1b`.
@@ -39,7 +39,7 @@ A message that can't wait: the duck jumps and quacks until you answer it. You se
 Every message is saved once, with a seen mark. Pressing a button on its bubble, or opening its log with `duck log`, makes it seen. Welcome back counts the unseen ones.
 
 **Where does the journal live?**
-On your laptop only, in the duck's folder: one raw file per day for each team code, so projects don't mix. See [db.md](db.md). The weekly summary is made by `duck summarize`.
+On your laptop only, in the duck's folder: one raw file per day for each team code, so projects don't mix. See [db.md](db.md).
 
 **What does `duck journal` show?**
 Today so far, rewritten by the duck and linked to your last 3 journaled days. `duck journal 2026-12-18` shows that day, and `-r` shows the raw notes. A past day is written once and kept, since it can't change; today is written fresh each time.
@@ -58,6 +58,9 @@ Your project summary, the team and roles, the latest decisions, your unfinished 
 
 **What does welcome back show?**
 Alerts first, then your unfinished to-dos, then counts such as "5 new messages · 3 new team updates". New means you haven't opened it with `duck log` or answered its bubble. With nothing to tell, the duck just says hello.
+
+**What does `duck summarize` show?**
+This week, Monday to Sunday: finished tasks, pushes and other team updates, and a short summary of your notes. Only the notes go through the AI; the rest is listed as it is. When the duck starts, it also finishes last week's summary, once.
 
 **How is there only one duck per repo?**
 `duck run` takes an OS file lock and holds it while the duck runs. The OS frees it when the duck stops, even on a crash.

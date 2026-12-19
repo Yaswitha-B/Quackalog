@@ -3,10 +3,10 @@ import sys
 from datetime import date, datetime
 
 from quackalog.brain.refine import refined_day
-from quackalog.brain.respond import explain
+from quackalog.cli.brain_work import brain_work
 from quackalog.core.local_state import duck_name_or_default
 from quackalog.journal.journal import raw_notes
-from quackalog.team.whose import whose
+from quackalog.team.whose import code_or_exit
 
 DATE_HINT = "Dates are YYYY-MM-DD, like 2026-12-18."
 
@@ -25,17 +25,12 @@ JOURNAL_ARGUMENTS = {
 
 
 def refined_or_exit(code, day):
-    print("Writing your journal...", file=sys.stderr)
-    try:
-        return refined_day(duck_name_or_default(), code, day)
-    except Exception as error:
-        sys.exit(f"Quack, {explain(error)} Your raw notes are safe: add -r to see them.")
+    return brain_work("Writing your journal...", "Your raw notes are safe: add -r to see them.",
+                      refined_day, duck_name_or_default(), code, day)
 
 
 def show_journal(day, raw):
-    _, code = whose()
-    if code is None:
-        sys.exit("Run duck init here first.")
+    code = code_or_exit()
     day = day or date.today()
     notes = raw_notes(code, day)
     if not notes:

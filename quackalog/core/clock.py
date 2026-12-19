@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 
 # Every saved time is UTC text like this, so comparing the text compares the times.
@@ -10,7 +10,11 @@ def now():
     return as_text(datetime.now(timezone.utc))
 
 
-# Monday 00:00 on this laptop's clock: this week's, or an earlier one's.
+def monday(weeks_ago=0):
+    today = date.today()
+    return today - timedelta(days=today.weekday(), weeks=weeks_ago)
+
+
+# Midnight on this laptop's clock, as saved time text.
 def week_start(weeks_ago=0):
-    today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-    return as_text(today - timedelta(days=today.weekday(), weeks=weeks_ago))
+    return as_text(datetime.combine(monday(weeks_ago), time.min))

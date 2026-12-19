@@ -31,5 +31,8 @@ JOURNAL_TOKENS = 700
 EARLIER_DAYS = 3
 EARLIER_DAY_LENGTH = 1200
 
+# How long the weekly summary of your notes can be.
+WEEK_TOKENS = 250
+
 # Lines per section when the duck welcomes you back, so the bubble fits on screen.
 WELCOME_ROWS = 3

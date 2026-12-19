@@ -97,6 +97,7 @@ Your journal is in `~/.quackalog/journals/<code>/`, as plain text you can open. 
 |---|---|
 | `daily/YYYY-MM-DD.md` | That day's raw notes, one line each: `- 10:52:31 what you said` |
 | `refined/YYYY-MM-DD.md` | The duck's version of a past day, written the first time you open it |
+| `weekly/YYYY-Www.md` | That week's summary, such as `2026-W51.md` |
 
 ### Sample items
 
