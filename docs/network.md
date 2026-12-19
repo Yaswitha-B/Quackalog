@@ -1,15 +1,15 @@
 # Duckling network
 
-How ducks on one team give each other tasks and talk, live. What you type and click is in [commands.md](commands.md). Someone who works alone uses none of this: their duck never connects.
+How ducks on one team give each other tasks and talk, live. What people type and click is in [commands.md](commands.md). Someone who works alone uses none of this: their duck never connects.
 
 ## Rules
 
-- Anyone can give a task to anyone on the team, including themselves. No leader special case.
+- Anyone can give a task to anyone on the team, including themselves. The leader has no special powers here.
 - A task is private: only the giver's and the assignee's ducks see it.
 - The assignee changes its status: `in progress`, `done`, `stuck` or `rejected`. The giver's duck is told, live or when it is next online.
 - Anyone can message one teammate (direct) or the whole team (broadcast).
 - A message shows who sent it and who it went to: `Asha (@team): standup moved to 6`, `Asha (@you): can you check my PR?`.
-- An alert is a message that can't wait. A task you gave that gets rejected also reaches you as an alert.
+- An alert is a message that can't wait. A rejected task also reaches its giver as an alert.
 
 ## Flow
 
@@ -33,7 +33,7 @@ All in `ap-southeast-2`, tagged `project=quackalog`.
 | WebSocket API | `quackalog-network` | Holds the live connections |
 | Lambda | `quackalog-network` | One function for all routes |
 | IAM role | `quackalog-network-role` | Lets the Lambda use the table, push to connections and write logs |
-| DynamoDB table | `quackalog-person` (existing) | Team list, mailbox and connections |
+| DynamoDB table | `quackalog-person` | Team list, mailbox and connections |
 
 ## Routes
 
@@ -65,10 +65,10 @@ The Lambda finds the sender and the team code from the connection, so a message 
 ```
 
 - `task_id` is 8 random hex characters made by the duck.
-- A to-do for yourself is never sent: it goes straight into your own list.
+- A to-do for oneself is never sent: it goes straight into that person's own list.
 - `to: "team"` is a broadcast: everyone on the team but the sender.
 - The receiver must be on the team.
-- Alerts and pushes use the `chat` action with their own `kind`, so AWS needs no new route for them.
+- Alerts and pushes use the `chat` action with their own `kind`, so they share its route on AWS.
 
 ## What a duck gets pushed
 
@@ -83,20 +83,20 @@ The same fields as a mailbox row:
 ## Alerts
 
 - Send one with `@ravi alert we need this by 5` or `@team alert ...`.
-- The duck jumps, and quacks every 2.5 seconds unless it is muted, until you press OK or Reply. Closing the bubble any other way brings it back.
-- An alert comes before other mail. If another bubble is open, the duck starts jumping and the alert shows once you close that bubble.
-- It waits while the duck naps, and comes back after a restart if you never answered it.
-- A rejected task offers "Add to my to-do", which puts the task in your own list. Stuck is a normal message.
+- The duck jumps, and quacks every 2.5 seconds unless it is muted, until the person presses OK or Reply. Closing the bubble any other way brings it back.
+- An alert comes before other mail. If another bubble is open, the duck starts jumping and the alert shows once that bubble is closed.
+- It waits while the duck naps, and comes back after a restart if it was never answered.
+- A rejected task offers "Add to my to-do", which puts the task in the giver's own list. Stuck is a normal message.
 
 ## Push alerts
 
-Your duck tells the other ducks when you push. No GitHub webhook and no token.
+A duck tells the other ducks when its person pushes. This needs no GitHub webhook and no token.
 
-1. Every 5 seconds the duck reads git's own log of `origin`, in `.git/logs/refs/remotes/origin`. Git marks your pushes there as "update by push"; fetches look different.
+1. Every 5 seconds the duck reads git's own log of `origin`, in `.git/logs/refs/remotes/origin`. Git marks pushes made on that laptop as "update by push"; fetches look different.
 2. It reads the new commits' titles from `.git/objects`, so git itself need not be installed on Windows.
 3. It sends a `push` to the team: "Asha (@team): I pushed 2 commits to join-screen:" and the last 3 titles.
 4. The names of the changed files go at the end of that text, up to 200. This step needs git, on Windows or in WSL.
-5. The duck that gets it hides the list, and warns if you have uncommitted or unpushed changes in any of those files: "Careful, you're working on this too: src/app.py".
+5. The duck that gets it hides the list, and warns if its person has uncommitted or unpushed changes in any of those files: "Careful, you're working on this too: src/app.py".
 
 - A push made while the duck is off or offline is told when it reconnects. The last push told is kept in `~/.quackalog/pushes.json`.
 - Only pushes from a laptop running the duck are seen. A merge on github.com or a teammate without a duck is not.
@@ -133,12 +133,12 @@ You need your own AWS login and `pip install .[deploy]`.
 2. Put the address in `.env` as `DUCK_NETWORK_URL`. It is not in the code.
 3. Run `duck init`, create a team, and share the address and the team code with your teammates.
 
-## Security, kept simple for the hackathon
+## Security
 
 - Each person gets a private token at sign-up. The table keeps only its hash, so a user id alone proves nothing.
 - Team codes are random, so nobody can work one out from the repo.
 - A duck can ask only for what its own team shares, never for a database query.
-- Every field a duck sends is checked for its type and length. A message can be 30 KB as it is sent: about 30,000 English letters, or 5,000 Telugu or Hindi ones. The duck tells you if yours is too long. The duck only connects to `wss://` addresses, so the token always travels encrypted.
+- Every field a duck sends is checked for its type and length. A message can be 30 KB as it is sent: about 30,000 English letters, or 5,000 Telugu or Hindi ones. The duck says so when one is too long. The duck only connects to `wss://` addresses, so the token always travels encrypted.
 - At most 20 requests a second, so a stranger can't run up the bill.
 - Anyone with the network address and a team code can join that team, so share the two only with teammates.
 

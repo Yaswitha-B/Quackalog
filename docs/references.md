@@ -1,11 +1,11 @@
 # References
 
-Every tool, library, model and asset we use that we did not write, with its license.
+Every tool, library, model and asset in Quackalog that I didn't write myself, with its license. The quack is listed too, so it's clear where it came from.
 
 ## AI coding tools
 | Tool | Used for | Link |
 |---|---|---|
-| Claude Code (Anthropic) | Helps write code, one reviewed piece at a time | https://claude.com/claude-code |
+| Claude Code (Anthropic) | Helped me write the code and docs, one reviewed piece at a time | https://claude.com/claude-code |
 
 ## Libraries
 | Library | Used for | License | Link |
@@ -15,7 +15,7 @@ Every tool, library, model and asset we use that we did not write, with its lice
 | Strands Agents | Runs the duck's brain | Apache-2.0 | https://github.com/strands-agents/sdk-python |
 | ollama (Python) | Talks to the AI model on the laptop | MIT | https://github.com/ollama/ollama-python |
 | Pydantic | The shape of a drafted message or task | MIT | https://github.com/pydantic/pydantic |
-| faster-whisper | Turns your voice into text on the laptop | MIT | https://github.com/SYSTRAN/faster-whisper |
+| faster-whisper | Turns speech into text on the laptop | MIT | https://github.com/SYSTRAN/faster-whisper |
 | sounddevice | Reads the microphone | MIT | https://github.com/spatialaudio/python-sounddevice |
 | NumPy | Prepares the sound for faster-whisper | BSD-3-Clause and others | https://github.com/numpy/numpy |
 | websockets | The duck's live connection | BSD-3-Clause | https://github.com/python-websockets/websockets |
@@ -33,5 +33,5 @@ Downloaded by the person who installs the duck. They are not in this repo.
 ## Assets
 | Asset | Author | Used for | License | Link |
 |---|---|---|---|---|
-| Ducky 3 (32x32 sprite sheet: idle, walk, bounce) | CazBee | The duck. We recoloured it yellow and added the winter clothes | CC0 1.0 | https://caz-bee.itch.io/ducky-3 |
+| Ducky 3 (32x32 sprite sheet: idle, walk, bounce) | CazBee | The duck, recoloured yellow, with winter clothes added | CC0 1.0 | https://caz-bee.itch.io/ducky-3 |
 | Quack sound | Original, made for Quackalog with Claude Code | The duck's quack | AGPL-3.0, like the rest of Quackalog | `quackalog/duck/assets/quack.wav` |

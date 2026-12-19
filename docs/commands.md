@@ -1,5 +1,7 @@
 # Commands
 
+Everything you can do with the duck: in the terminal, with the mouse, and by typing or talking.
+
 ## In the terminal
 
 Run these inside your project's folder.

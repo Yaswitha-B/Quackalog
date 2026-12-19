@@ -2,11 +2,11 @@
 
 **A rubber duck that keeps your team together over winter break.**
 
-It's December. Your hackathon team has just scattered: one person is on a train home, one is wrapping presents, one is coding at 2 AM. Nobody is online at the same time, and by January nobody remembers who decided what, or why.
+It's December, and a hackathon team has just scattered: one person is on a train home, one is wrapping presents, one is coding at 2 AM. Nobody is online at the same time, and by January nobody remembers who decided what, or why.
 
-Quackalog puts a small duck in a Santa hat and a red scarf on each teammate's desktop. You talk to yours like any rubber duck. It keeps a journal of what you're thinking, remembers your decisions, and passes messages to your teammates' ducks. If someone is away, their duck hands over everything when they're back.
+Quackalog is my answer to that: a small duck in a Santa hat and a red scarf, on each teammate's desktop. You talk to it like any rubber duck. It keeps a journal of what you're thinking, remembers your decisions, and passes messages to your teammates' ducks. If someone is away, their duck hands over everything when they're back.
 
-Built for WeMakeDevs Winter Hacks with AWS Builder Center.
+I built it for WeMakeDevs Winter Hacks with AWS Builder Center.
 
 ## What it does
 
@@ -29,7 +29,14 @@ teammate's duck <--WebSocket---+
 3. **DynamoDB** holds the team list, shared decisions, and messages for anyone who is away. A message is deleted once their duck has it.
 4. **Strands Agents**, AWS's open-source agent library, runs the duck's brain. It uses a free model on your laptop, or Amazon Bedrock if you change one setting.
 
-More in [network](docs/network.md), [database](docs/db.md) and [decisions](docs/decisions.md).
+## Choices I made
+
+1. **Private first.** The journal and the voice recognition stay on the laptop. Only messages, tasks, decisions and push details go to the team.
+2. **Free to try.** The AI runs locally by default, so trying the duck needs no AWS account and no API key.
+3. **No lost messages.** Each message waits in DynamoDB until the other duck confirms it has saved it, so a sleeping laptop misses nothing.
+4. **Works alone too.** Without a team, the duck needs no network address or sign-up.
+
+The reasons behind these and the rest are in [decisions](docs/decisions.md). [Network](docs/network.md) and [database](docs/db.md) explain how the AWS side works.
 
 ## What you need
 
@@ -39,7 +46,7 @@ More in [network](docs/network.md), [database](docs/db.md) and [decisions](docs/
 4. [Ollama](https://ollama.com/download), which runs the duck's AI on your laptop.
 5. About 3 GB of free space.
 
-You don't need an AWS account. To join a team, ask its leader for the network address, which starts with `wss://`, and the team code. To work alone you need neither.
+You don't need an AWS account. The quickest way to try the duck is alone, which needs nothing else. To join a team, ask its leader for the network address, which starts with `wss://`, and the team code.
 
 ## Install
 
@@ -100,7 +107,7 @@ You don't need any to start. [.env.example](.env.example) lists them all; put th
 python -m unittest
 ```
 
-The code is in `quackalog/`, one folder per job. `deploy/` sets up your own network on AWS, and [network](docs/network.md) says how. Everything we used that we didn't write is in [references](docs/references.md).
+The code is in `quackalog/`, one folder per job. `deploy/` sets up your own network on AWS, and [network](docs/network.md) says how. I used Claude Code to help write the code. That and everything else I used but didn't write is credited in [references](docs/references.md).
 
 ## Licence
 
@@ -108,4 +115,4 @@ Copyright (C) 2026 Yaswitha ([Yaswitha-B](https://github.com/Yaswitha-B)).
 
 Quackalog is free software under the [GNU Affero General Public License, version 3](LICENSE). You can use, change and share it. If you share a changed version, or let people use one over a network, you must give them its source code under the same licence. It comes with no warranty.
 
-For a different licence, such as for a closed product, ask the author.
+For a different licence, such as for a closed product, ask me on [GitHub](https://github.com/Yaswitha-B).
