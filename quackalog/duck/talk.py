@@ -1,9 +1,10 @@
 import sys
+from functools import partial
 
 from quackalog.brain.draft import draft_command
 from quackalog.brain.respond import respond
 from quackalog.core.background import in_thread
-from quackalog.duck.app import ask_for_text, close_and, over_network, present, say
+from quackalog.duck.app import ask_for_text, ask_if_online, close_and, over_network, present, say
 from quackalog.duck.dialogue import show_listening, show_thinking
 from quackalog.duck.voice import start_listening, stop_listening
 from quackalog.network.commands import is_command, mention_names, run_command, teammates
@@ -18,11 +19,11 @@ CONFIRM = "Shall I send this? Change anything you like first."
 # Words meant for a teammate come back as a command to confirm; anything else is for the brain.
 def reply_into(app, text):
     try:
-        draft = draft_command(text, teammates(app.mailbox).values())
+        draft = draft_command(text, app.teammates)
         if draft:
             app.drafts.put((CONFIRM, draft))
         else:
-            app.replies.put(respond(app.mailbox.ask, text))
+            app.replies.put(respond(partial(ask_if_online, app), text))
     except Exception as error:
         print(f"Reply failed: {error}", file=sys.stderr)
         app.replies.put(NO_BRAIN)
@@ -72,9 +73,10 @@ def on_heard(app, text):
         answer(app, text)
 
 
-# Names for the @ list. Read ahead on a worker thread, so typing never waits for the network.
+# Names for the @ list and for drafts. Read ahead on a worker thread, so typing never waits for the network.
 def load_names(app):
     app.names = mention_names(app.mailbox)
+    app.teammates = list(teammates(app.mailbox).values())
 
 
 def type_to_duck(app, prompt, text=""):

@@ -28,6 +28,7 @@ class App:
     greetings: queue.Queue = field(default_factory=queue.Queue)
     drafts: queue.Queue = field(default_factory=queue.Queue)
     names: list = field(default_factory=list)
+    teammates: list = field(default_factory=list)
     todos: TodoPanel = None
     listening: object = None
     greeted: bool = False
@@ -55,6 +56,13 @@ def say(app, text):
 def ask_for_text(app, prompt, on_send, text=""):
     show_typing(app.dialogue, prompt, on_send, lambda: close(app), text)
     present(app)
+
+
+# For the brain, which can answer without the team: it says no at once when offline, instead of waiting.
+def ask_if_online(app, do, **details):
+    if not app.mailbox.link.connected.is_set():
+        raise ConnectionError("The duck is offline.")
+    return app.mailbox.ask(do, **details)
 
 
 # Network work leaves the UI thread; only a failure needs a bubble.
