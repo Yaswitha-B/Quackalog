@@ -2,26 +2,17 @@ import queue
 import sys
 import threading
 
-from botocore.exceptions import BotoCoreError, ClientError
-
 from quackalog.core.background import in_thread
 from quackalog.git.git_info import require_repo
 from quackalog.network.actions import status, task
 from quackalog.network.link import Link
 from quackalog.network.logs import all_messages, all_unseen, is_alert, keep, mark_seen
 from quackalog.network.push_files import with_warning
-from quackalog.store.db import delete, person_rows
-from quackalog.store.keys import message_prefix, person_key
+from quackalog.network.wire import NETWORK_ERRORS
 from quackalog.team.teams import member_names
 from quackalog.team.todos import SELF, add_todo, new_todo, set_todo_status
 
-AWS_ERRORS = (BotoCoreError, ClientError)
-ROW_ONLY = {"pk", "sk", "expires"}
 COLLECT_SECONDS = 8
-
-
-def row_message(row):
-    return {field: value for field, value in row.items() if field not in ROW_ONLY}
 
 
 def sent_by(message):
@@ -29,17 +20,17 @@ def sent_by(message):
 
 
 # Everything the duck window needs from the network. Messages come live, or from
-# my mailbox in the team's table if I was offline; each is saved on this laptop
+# the team's mailbox if I was offline; each is saved on this laptop
 # first, then shown through `mail` or `alerts`, and marked seen once it is answered.
 class Mailbox:
-    def __init__(self, user_id, code):
+    def __init__(self, user_id, code, token):
         self.user_id = user_id
         self.code = code
         self.mail = queue.Queue()
         self.alerts = queue.Queue()
         self.seen = set()
         self.collected = threading.Event()
-        self.link = Link(user_id, code, self.receive, self.collect)
+        self.link = Link(user_id, token, code, self.receive, self.collect)
 
     def start(self):
         self.seen.update(map(sent_by, all_messages(self.code)))
@@ -47,7 +38,7 @@ class Mailbox:
         self.link.start()
 
     def people(self):
-        return {**member_names(self.code), self.user_id: "me"}
+        return {**member_names(self.ask), self.user_id: "me"}
 
     def show(self, messages):
         for message in messages:
@@ -58,29 +49,24 @@ class Mailbox:
         if sent_by(message) in self.seen:
             return
         self.seen.add(sent_by(message))
-        named = {**message, "name": self.name_of(message["from"])}
-        if named["kind"] == "task":
-            add_todo(self.code, new_todo(named["text"], named["task_id"], **{"from": named["from"], "name": named["name"]}))
-        if named["kind"] == "status":
-            set_todo_status(self.code, named["task_id"], named["text"])
-        keep(self.code, named)
-        self.show([named])
+        if message["kind"] == "task":
+            add_todo(self.code, new_todo(message["text"], message["task_id"], **{"from": message["from"], "name": message["name"]}))
+        if message["kind"] == "status":
+            set_todo_status(self.code, message["task_id"], message["text"])
+        keep(self.code, message)
+        self.show([message])
 
-    # A failed lookup must not lose the message or stop the link's thread.
-    def name_of(self, user_id):
-        try:
-            return self.people()[user_id]
-        except (*AWS_ERRORS, KeyError) as error:
-            print(f"Name lookup failed: {error!r}", file=sys.stderr)
-            return "A teammate"
+    def receive_all(self, messages):
+        for message in messages:
+            self.receive(message)
+        self.ask("collected", times=[message["time"] for message in messages])
 
-    # Runs on every connect. A row is deleted only after it is saved here.
+    # Runs on every connect. The mailbox comes in batches, and each is deleted only after it is saved here.
     def collect(self):
         try:
-            for row in person_rows(person_key(self.user_id), message_prefix(self.code)):
-                self.receive(row_message(row))
-                delete(row["pk"], row["sk"])
-        except AWS_ERRORS as error:
+            while messages := self.ask("waiting"):
+                self.receive_all(messages)
+        except NETWORK_ERRORS as error:
             print(f"Mailbox not emptied: {error!r}", file=sys.stderr)
         self.collected.set()
 
@@ -102,6 +88,9 @@ class Mailbox:
     def take_back(self, message):
         add_todo(self.code, new_todo(message["title"]))
         self.dismiss(message)
+
+    def ask(self, do, **details):
+        return self.link.ask(do, **details)
 
     def send(self, action):
         self.link.send(action)

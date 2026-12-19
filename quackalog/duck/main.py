@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from quackalog.brain.draft import draft_command
 from quackalog.brain.respond import respond
 from quackalog.core.background import in_thread
+from quackalog.core.local_state import saved_token
 from quackalog.duck.card import close_card, is_open, layout_card, open_card
 from quackalog.duck.config import ALERT_QUACK_TICKS, DUCK_NAME, DUCK_SIZE, NAP_MS, TICK_MS
 from quackalog.duck.dialogue import (make_dialogue, show_choices, show_listening, show_message, show_thinking,
@@ -22,10 +23,10 @@ from quackalog.duck.welcome import welcome_back
 from quackalog.duck.window import make_label, make_window, place, show, to_photos, work_area_bottom
 from quackalog.git.git_info import require_repo
 from quackalog.network.actions import chat
-from quackalog.network.commands import (NOT_CONNECTED, SEND_ERRORS, is_command, mention_names, run_command,
-                                        teammates)
+from quackalog.network.commands import NOT_CONNECTED, is_command, mention_names, run_command, teammates
 from quackalog.network.mailbox import Mailbox
 from quackalog.network.push_watch import watch_pushes
+from quackalog.network.wire import NETWORK_ERRORS
 from quackalog.team.todos import all_todos
 from quackalog.team.whose import whose
 
@@ -89,7 +90,7 @@ def reply_into(app, text):
         if draft:
             app.drafts.put((CONFIRM, draft))
         else:
-            app.replies.put(respond(text))
+            app.replies.put(respond(app.mailbox.ask, text))
     except Exception as error:
         print(f"Reply failed: {error}", file=sys.stderr)
         app.replies.put(NO_BRAIN)
@@ -155,7 +156,7 @@ def start_typing(app):
 def over_network(app, work, *details):
     try:
         work(*details)
-    except SEND_ERRORS as error:
+    except NETWORK_ERRORS as error:
         print(f"Network failed: {error!r}", file=sys.stderr)
         app.replies.put(NOT_CONNECTED)
 
@@ -347,7 +348,7 @@ def tick(app):
 def make_app():
     root = make_window()
     app = App(root, make_label(root), to_photos(load_animations()),
-              Duck(x=max_x(root) // 2, y=ground_y(root)), None, Mailbox(*whose()))
+              Duck(x=max_x(root) // 2, y=ground_y(root)), None, Mailbox(*whose(), saved_token()))
     app.dialogue = make_dialogue(root, lambda: on_escape(app))
     MentionList(app.dialogue.entry, lambda: app.names)
     return app

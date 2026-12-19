@@ -7,7 +7,6 @@ from quackalog.cli.log import show_log
 from quackalog.cli.run import run
 from quackalog.cli.stop import stop
 from quackalog.cli.summarize import summarize
-from quackalog.store.table_setup import add_team_index
 from quackalog.team.duck_name import rename_duck
 from quackalog.team.init_flow import run_init
 
@@ -29,7 +28,6 @@ COMMANDS = {
     "summarize": ("Show what got done this week, by you and your team.", summarize, {}),
     "setup-brain": ("Download the duck's local AI model (one-time setup).", setup_brain, {}),
     "help": ("Show this list, or one command's help: duck help journal", show_help, {"topic": {"nargs": "?"}}),
-    "add-team-index": ("Add the team index to the DynamoDB table (one-time setup).", add_team_index, {}),
 }
 
 

@@ -1,30 +1,16 @@
-import uuid
-
-from quackalog.core.local_state import save_user_id, saved_user_id
-from quackalog.store.db import add_to_set, put
-from quackalog.store.keys import PROFILE, person_key
+from quackalog.core.local_state import save_token, save_user_id, saved_token
+from quackalog.network.wire import ask_once
 
 
-def new_profile(user_id, name, github):
-    return {
-        "pk": person_key(user_id),
-        "sk": PROFILE,
-        "name": name,
-        "nickname": name,
-        "github": github,
-        "settings": {},
-    }
+def sign_up(name, email, github):
+    person = ask_once("sign_up", name=name, email=email, github=github)
+    save_user_id(person["user_id"])
+    save_token(person["token"])
 
 
-def create_profile(name, github):
-    user_id = uuid.uuid4().hex
-    put(new_profile(user_id, name, github))
-    save_user_id(user_id)
-    return user_id
-
-
-# One-time sign-in: the user id is made once and reused in every repo.
+# One-time sign-up: the same person is used in every repo, and each git email they use is added.
 def sign_in(name, email, github):
-    user_id = saved_user_id() or create_profile(name, github)
-    add_to_set(person_key(user_id), PROFILE, "emails", email)
-    return user_id
+    if saved_token():
+        ask_once("add_email", email=email)
+    else:
+        sign_up(name, email, github)

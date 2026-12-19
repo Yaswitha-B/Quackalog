@@ -5,16 +5,18 @@ import time
 import zipfile
 from pathlib import Path
 
+from deploy.aws import session
 from quackalog.core.settings import AWS_REGION, TABLE
-from quackalog.store.db import session
 
 NAME = "quackalog-network"
 ROLE = "quackalog-network-role"
 STAGE = "prod"
-ROUTES = ["$connect", "$disconnect", "task", "status", "chat"]
+ROUTES = ["$connect", "$disconnect", "task", "status", "chat", "ask"]
+# Requests a second, so a stranger can't run up the bill.
+LIMITS = {"ThrottlingRateLimit": 20, "ThrottlingBurstLimit": 40}
 TAGS = {"project": "quackalog"}
 LOGS_POLICY = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-HANDLER_FILE = Path(__file__).parent.parent / "quackalog" / "network" / "server" / "handler.py"
+SERVER_FILES = Path(__file__).parent.parent / "quackalog" / "network" / "server"
 TABLE_ACTIONS = ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"]
 ROLE_RETRIES = 10
 RETRY_SECONDS = 3
@@ -67,10 +69,11 @@ def ensure_role(api_id):
     iam.put_role_policy(RoleName=ROLE, PolicyName="push", PolicyDocument=policy(allow(["execute-api:ManageConnections"], [push])))
 
 
-def zipped_handler():
+def zipped_server():
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.write(HANDLER_FILE, "handler.py")
+        for file in SERVER_FILES.glob("*.py"):
+            archive.write(file, file.name)
     return buffer.getvalue()
 
 
@@ -99,7 +102,7 @@ def create_function_when_role_is_ready(code):
 
 
 def ensure_function():
-    code = zipped_handler()
+    code = zipped_server()
     try:
         functions.update_function_code(FunctionName=NAME, ZipFile=code)
     except functions.exceptions.ResourceNotFoundException:
@@ -127,13 +130,14 @@ def ensure_routes(api_id, integration_id):
 def ensure_stage(api_id):
     if find(gateway.get_stages(ApiId=api_id)["Items"], "StageName", STAGE) is None:
         gateway.create_stage(ApiId=api_id, StageName=STAGE, AutoDeploy=True, Tags=TAGS)
+    gateway.update_stage(ApiId=api_id, StageName=STAGE, DefaultRouteSettings=LIMITS)
 
 
 def ensure_permission(api_id):
     try:
         functions.add_permission(
             FunctionName=NAME,
-            StatementId="api-gateway",
+            StatementId=f"api-gateway-{api_id}",
             Action="lambda:InvokeFunction",
             Principal="apigateway.amazonaws.com",
             SourceArn=arn("execute-api", f"{api_id}/*"),

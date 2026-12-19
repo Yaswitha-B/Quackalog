@@ -8,9 +8,7 @@ from quackalog.core.settings import COMMITS_REFRESH_SECONDS, CONTEXT_LINE_LENGTH
 from quackalog.git.git_info import load_git_config, origin_path, require_repo
 from quackalog.git.github import recent_commits
 from quackalog.journal.journal import recent_entries
-from quackalog.store.db import newest, team_rows
-from quackalog.store.keys import DECISION, id_after, repo_key
-from quackalog.team.teams import member_names, members
+from quackalog.team.teams import members
 from quackalog.team.todos import describe_todo, unfinished_todos
 
 
@@ -18,20 +16,21 @@ def clip(text):
     return text[:CONTEXT_LINE_LENGTH]
 
 
-def summary_lines(user_id, code, names):
+# Every source gets the same details: how to ask the team, the team code, and the people by id.
+def summary_lines(ask_team, code, people):
     return [saved_summary(code).get("text", "")]
 
 
-def team_lines(user_id, code, names):
-    return [f"{names[id_after(row['pk'])]}: {row['role']}" for row in members(code)]
+def team_lines(ask_team, code, people):
+    return [f"{person['name']}: {person['role']}" for person in people.values()]
 
 
-def decision_lines(user_id, code, names):
-    rows = team_rows(repo_key(code), DECISION, **newest(CONTEXT_ROWS))
-    return [f"{names[id_after(row['pk'])]}: {clip(row['text'])}" for row in rows]
+def decision_lines(ask_team, code, people):
+    decisions = ask_team("decisions", limit=CONTEXT_ROWS)
+    return [f"{people[decision['id']]['name']}: {clip(decision['text'])}" for decision in decisions]
 
 
-def task_lines(user_id, code, names):
+def task_lines(ask_team, code, people):
     return [describe_todo(todo) for todo in unfinished_todos(code)[:CONTEXT_ROWS]]
 
 
@@ -47,12 +46,15 @@ def read_commits(period):
     return read_source(recent_commits, repo_path) if repo_path else []
 
 
-def commit_lines(user_id, code, names):
-    commits = read_commits(time.time() // COMMITS_REFRESH_SECONDS)
-    return [commit_line(commit) for commit in commits[:CONTEXT_ROWS]]
+def latest_commits():
+    return read_commits(time.time() // COMMITS_REFRESH_SECONDS)
 
 
-def journal_lines(user_id, code, names):
+def commit_lines(ask_team, code, people):
+    return [commit_line(commit) for commit in latest_commits()[:CONTEXT_ROWS]]
+
+
+def journal_lines(ask_team, code, people):
     return [clip(row["text"]) for row in recent_entries(code)]
 
 
@@ -66,7 +68,7 @@ SOURCES = {
 }
 
 
-# One source failing (GitHub without a token, say) must not cost the whole answer.
+# One source failing (GitHub without a token, or the team's network) must not cost the whole answer.
 def read_source(source, *details):
     try:
         return [line for line in source(*details) if line]
@@ -79,7 +81,12 @@ def section(title, lines):
     return f"{title}:\n" + "\n".join(f"- {line}" for line in lines)
 
 
-def build_context(user_id, code):
-    names = {**member_names(code), user_id: "You"}
-    found = in_parallel(lambda source: read_source(source, user_id, code, names), SOURCES.values())
+def people_by_id(ask_team, user_id):
+    people = {person["id"]: person for person in read_source(members, ask_team)}
+    return {**people, user_id: {**people[user_id], "name": "You"}} if people else {}
+
+
+def build_context(ask_team, user_id, code):
+    people = people_by_id(ask_team, user_id)
+    found = in_parallel(lambda source: read_source(source, ask_team, code, people), SOURCES.values())
     return "\n\n".join(section(title, lines) for title, lines in zip(SOURCES, found) if lines)

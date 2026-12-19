@@ -57,6 +57,15 @@ def save_user_id(user_id):
     save_value(USER_FILE, "user_id", user_id)
 
 
+# Proves to the Lambda that this laptop is really that user. Never shown or shared.
+def saved_token():
+    return read_json(USER_FILE).get("token")
+
+
+def save_token(token):
+    save_value(USER_FILE, "token", token)
+
+
 def saved_duck_name():
     return read_json(USER_FILE).get("duck_name")
 

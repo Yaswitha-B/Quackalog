@@ -9,7 +9,7 @@ Signs you in once, names your duck, then sets you up as solo, or as leader or me
 From git, so init doesn't ask: name and email from git config, GitHub username from the owner in the repo's GitHub URL. Init asks only for what git can't know: the duck's name and the team choice.
 
 **How is the team code made?**
-The first 6 characters of sha256(repo name + creator's name + creator's email), in capitals.
+The Lambda picks 8 random letters and digits. It used to be worked out from the repo name, your name and your email, but anyone can read those in a public repo.
 
 **When is the duck named?**
 On the first `duck init`, right after sign-in. `pip install` can't ask questions, so init is the first chance. Enter keeps the default, Duckie. If the name is ever missing, the next `duck init` asks again.

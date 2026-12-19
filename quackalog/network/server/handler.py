@@ -1,179 +1,75 @@
 import json
-import os
 import time
-from datetime import datetime, timezone
-from functools import cache
 
-import boto3
-from boto3.dynamodb.conditions import Key
+from asks import answer, reply_to, sign_up
+from messages import chat, give_task, management, response, send, tell_status
+from people import has_token
+from rows import conn_key, delete, expires_in, id_after, index_rows, is_member, person_key, put
 
-TEAM_INDEX = "team"
 CONNECTION_SECONDS = 2 * 60 * 60
-CHAT_KINDS = {"chat", "broadcast", "alert", "push"}
-STATUSES = {"open", "in progress", "done", "stuck", "rejected"}
-
-table = boto3.resource("dynamodb").Table(os.environ["TABLE"])
-
-
-def expires_in(seconds):
-    return int(time.time()) + seconds
-
-
-def now():
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-
-
-def response(status):
-    return {"statusCode": status}
-
-
-def id_after(key):
-    return key.split("#", 1)[1]
-
-
-def person_key(user_id):
-    return f"PERSON#{user_id}"
-
-
-def conn_key(connection_id):
-    return f"CONN#{connection_id}"
-
-
-def rows(condition, **options):
-    return table.query(KeyConditionExpression=condition, **options)["Items"]
-
-
-def person_rows(user_id, prefix):
-    return rows(Key("pk").eq(person_key(user_id)) & Key("sk").begins_with(prefix))
-
-
-def index_rows(gsi_pk, prefix):
-    return rows(Key("gsi_pk").eq(gsi_pk) & Key("gsi_sk").begins_with(prefix), IndexName=TEAM_INDEX)
-
-
-def get(pk, sk):
-    return table.get_item(Key={"pk": pk, "sk": sk}).get("Item")
-
-
-def delete(row):
-    table.delete_item(Key={"pk": row["pk"], "sk": row["sk"]})
-
-
-def is_member(user_id, code):
-    return get(person_key(user_id), f"REPO#{code}") is not None
-
-
-def members(code):
-    return [id_after(row["gsi_sk"]) for row in index_rows(f"REPO#{code}", "MEMBER#")]
+LOOKUP_TRIES = 10
+LOOKUP_SECONDS = 0.1
+MESSAGES = {"task": give_task, "status": tell_status, "chat": chat}
 
 
 def connection_rows(connection_id):
     return index_rows(conn_key(connection_id), "PERSON#")
 
 
-# The sender comes from the connection, never from the message body.
+# The sender comes from the connection, never from the message body. The index
+# can be a moment behind a connection that was only just made, so it looks again.
 def sender(connection_id):
-    row = connection_rows(connection_id)[0]
-    return id_after(row["gsi_sk"]), row["code"]
+    for _ in range(LOOKUP_TRIES):
+        for row in connection_rows(connection_id):
+            return id_after(row["gsi_sk"]), row["code"]
+        time.sleep(LOOKUP_SECONDS)
+    return None, None
 
 
-@cache
-def management(endpoint):
-    return boto3.client("apigatewaymanagementapi", endpoint_url=endpoint)
+def token_from(event):
+    headers = {name.lower(): value for name, value in (event.get("headers") or {}).items()}
+    return headers.get("authorization", "").removeprefix("Bearer ")
 
 
-def push_one(client, row, data):
-    try:
-        client.post_to_connection(ConnectionId=id_after(row["sk"]), Data=data)
-        return True
-    except client.exceptions.GoneException:
-        delete(row)
-        return False
+def may_connect(user_id, token, code):
+    return has_token(user_id, token) and (code is None or is_member(user_id, code))
 
 
-# True if at least one of the person's ducks got it.
-def push(client, user_id, message):
-    data = json.dumps(message).encode()
-    connections = [row for row in person_rows(user_id, "CONN#") if row["code"] == message["code"]]
-    return any([push_one(client, row, data) for row in connections])
+def save_connection(user_id, code, connection_id):
+    put(user_id, conn_key(connection_id), code=code, expires=expires_in(CONNECTION_SECONDS),
+        gsi_pk=conn_key(connection_id), gsi_sk=person_key(user_id))
 
 
-def message(user_id, code, kind, text, **extra):
-    return {"from": user_id, "code": code, "kind": kind, "text": text, "time": now(), **extra}
-
-
-# Kept until the receiver's duck collects and deletes it.
-def put_in_mailbox(to, msg):
-    table.put_item(Item={
-        "pk": person_key(to),
-        "sk": f"MSG#{msg['code']}#{msg['time']}",
-        **msg,
-    })
-
-
-# Straight to the duck if it is online; stored only if it is not.
-def deliver(client, to, msg):
-    if not push(client, to, msg):
-        put_in_mailbox(to, msg)
-
-
-def deliver_to_member(client, to, msg):
-    if not is_member(to, msg["code"]):
-        return response(400)
-    deliver(client, to, msg)
-    return response(200)
-
-
+# A duck with no user yet may connect too, but all it can do is sign up.
 def connect(event, connection_id):
     query = event.get("queryStringParameters") or {}
     user_id, code = query.get("user"), query.get("code")
-    if not (user_id and code and is_member(user_id, code)):
+    if user_id is None:
+        return response(200)
+    if not may_connect(user_id, token_from(event), code):
         return response(403)
-    table.put_item(Item={
-        "pk": person_key(user_id),
-        "sk": conn_key(connection_id),
-        "code": code,
-        "expires": expires_in(CONNECTION_SECONDS),
-        "gsi_pk": conn_key(connection_id),
-        "gsi_sk": person_key(user_id),
-    })
+    save_connection(user_id, code, connection_id)
     return response(200)
 
 
 def disconnect(connection_id):
     for row in connection_rows(connection_id):
-        delete(row)
+        delete(row["pk"], row["sk"])
     return response(200)
 
 
-def give_task(client, user_id, code, body):
-    return deliver_to_member(client, body["to"], message(user_id, code, "task", body["title"], task_id=body["task_id"]))
-
-
-def tell_status(client, user_id, code, body):
-    if body["status"] not in STATUSES:
-        return response(400)
-    msg = message(user_id, code, "status", body["status"], task_id=body["task_id"], title=body["title"])
-    return deliver_to_member(client, body["to"], msg)
-
-
-def broadcast(client, msg):
-    for member in members(msg["code"]):
-        if member != msg["from"]:
-            deliver(client, member, msg)
+def ask(client, connection_id, body):
+    if body["do"] == "sign_up":
+        reply = reply_to(body, sign_up, body)
+    else:
+        reply = reply_to(body, answer, *sender(connection_id), body)
+    send(client, connection_id, reply)
     return response(200)
 
 
-def chat(client, user_id, code, body):
-    if body["kind"] not in CHAT_KINDS:
-        return response(400)
-    msg = message(user_id, code, body["kind"], body["text"], to=body["to"])
-    if body["to"] == "team":
-        return broadcast(client, msg)
-    return deliver_to_member(client, body["to"], msg)
-
-
-ACTIONS = {"task": give_task, "status": tell_status, "chat": chat}
+def pass_on(client, connection_id, route, body):
+    user_id, code = sender(connection_id)
+    return MESSAGES[route](client, user_id, code, body) if code else response(403)
 
 
 def handler(event, context):
@@ -183,6 +79,6 @@ def handler(event, context):
         return connect(event, connection_id)
     if route == "$disconnect":
         return disconnect(connection_id)
-    user_id, code = sender(connection_id)
     client = management(f"https://{request['domainName']}/{request['stage']}")
-    return ACTIONS[route](client, user_id, code, json.loads(event["body"]))
+    body = json.loads(event["body"])
+    return ask(client, connection_id, body) if route == "ask" else pass_on(client, connection_id, route, body)

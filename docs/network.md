@@ -13,8 +13,8 @@ How ducks on one team give each other tasks and talk, live.
 
 ## Flow
 
-1. When `duck run` starts, the duck opens a WebSocket to API Gateway with its user id and team code.
-2. On `$connect`, the Lambda checks that the user is on that team, then saves the connection.
+1. When `duck run` starts, the duck opens a WebSocket to API Gateway with its user id, private token and team code.
+2. On `$connect`, the Lambda checks the token and that the user is on that team, then saves the connection.
 3. A duck sends a `task`, `status` or `chat` action.
 4. The Lambda finds the receiver's open connections and pushes it to them. It is not stored.
 5. If the receiver is offline, the Lambda puts it in their mailbox in DynamoDB. Their duck collects it on the next connect, then deletes that copy.
@@ -47,10 +47,11 @@ API Gateway picks the route from the message's `action`.
 | `task` | Deliver it to the assignee |
 | `status` | Deliver the new status to the giver |
 | `chat` | Deliver to one teammate, or to everyone but the sender |
+| `ask` | Answer a question: sign up, make or join a team, list members, share or read decisions, collect waiting messages |
 
 "Deliver" means: push it, or put it in the mailbox if nobody got it.
 
-The connect URL is `wss://<api>/prod?user=<userId>&code=<code>`.
+The connect URL is `wss://<api>/prod?user=<userId>&code=<code>`, with the token in an `Authorization` header. A duck that has not signed up yet connects with neither, and all it can do is sign up.
 
 The Lambda finds the sender and the team code from the connection, so a message carries neither.
 
@@ -164,7 +165,7 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - `quackalog/network/link.py`: the duck's live connection. It talks only to the WebSocket, never to AWS directly.
 - `quackalog/network/actions.py`: builds the messages a duck sends.
 - `quackalog/network/commands.py`: turns `@name` and `task @name` into actions.
-- `quackalog/network/mailbox.py`: everything the duck window needs: live messages, the mailbox and your to-dos. It reads the table through `store/`.
+- `quackalog/network/mailbox.py`: everything the duck window needs: live messages, the mailbox and your to-dos. It asks the Lambda for names and waiting messages.
 - `quackalog/network/logs.py`: every message that reached this laptop, which log it is in, and whether you have seen it.
 - `quackalog/cli/log.py`: `duck log`.
 - `quackalog/team/todos.py`: your to-dos, on your laptop.
@@ -172,17 +173,21 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - `quackalog/duck/mention.py`: the list that opens when you type @.
 - `quackalog/duck/todo_panel.py`: the to-do list window.
 - `quackalog/duck/mail.py`: the words and buttons for each kind of message.
-- `quackalog/network/server/handler.py`: the Lambda. It uses boto3 inside AWS.
+- `quackalog/network/wire.py`: opens the connection, and asks one question for commands that run without the duck.
+- `quackalog/network/server/`: the Lambda, the only code that touches DynamoDB. `handler.py` picks the route, `messages.py` delivers messages, `asks.py` answers ducks, `people.py` makes users and teams, `rows.py` reads and writes the table.
 - `quackalog/git/pushes.py`: finds your pushes and their commit titles in git's files.
 - `quackalog/network/push_watch.py`: tells the team about them.
 - `quackalog/network/push_files.py`: the file list in a push alert, and the warning made from it.
-- `deploy/network.py` (run with `python -m deploy.network`): creates or updates the role, Lambda and API, and prints the URL. Running it again changes nothing that already matches.
+- `deploy/network.py` (run with `python -m deploy.network`): creates or updates the role, Lambda and API, and prints the URL. Running it again changes nothing that already matches. `deploy/table.py` adds the table's index, once. Both use your own AWS login.
 - The URL goes in `.env` as `DUCK_NETWORK_URL`. It is not in the code.
 
 ## Security, kept simple for the hackathon
 
-- The duck says who it is with `?user=`. The Lambda checks that this user is on the team, but it can't prove the person is who they say.
-- Real sign-in (Cognito) is a later step if time allows.
+- Each person gets a private token at sign-up. The table keeps only its hash, so a user id alone proves nothing.
+- Team codes are random, so nobody can work one out from the repo.
+- A duck can ask only for what its own team shares, never for a database query.
+- At most 20 requests a second, so a stranger can't run up the bill.
+- Anyone with the network address and a team code can join that team, so share the two only with teammates.
 
 ## Cost
 

@@ -53,8 +53,3 @@ def origin_path(config):
 def github_owner(config):
     path = origin_path(config)
     return path.split("/")[0] if path else None
-
-
-def repo_name(config, repo_root):
-    path = origin_path(config)
-    return path.split("/")[-1] if path else repo_root.name

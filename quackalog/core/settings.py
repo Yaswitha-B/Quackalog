@@ -5,7 +5,8 @@ LOCAL_DIR = Path.home() / ".quackalog"
 
 # Quackalog's own .env first, then the one in the home folder for an installed duck.
 # Never the .env of the project the duck runs in: that one is not ours to read.
-ENV_FILES = [Path(__file__).parents[2] / ".env", LOCAL_DIR / ".env"]
+HOME_ENV = LOCAL_DIR / ".env"
+ENV_FILES = [Path(__file__).parents[2] / ".env", HOME_ENV]
 
 
 # NAME=value lines. Lines starting with # are comments, and empty values are skipped.
@@ -30,7 +31,19 @@ def setting(name, default):
     return os.environ.get(f"DUCK_{name}", default)
 
 
-NETWORK_URL = setting("NETWORK_URL", "")
+# Kept for the next run too, in the home folder's .env.
+def save_setting(name, value):
+    os.environ[f"DUCK_{name}"] = value
+    LOCAL_DIR.mkdir(exist_ok=True)
+    with open(HOME_ENV, "a", encoding="utf-8") as file:
+        file.write(f"\nDUCK_{name}={value}\n")
+
+
+# Read when it is needed, because `duck init` may have only just saved it.
+def network_url():
+    return setting("NETWORK_URL", "")
+
+
 AWS_PROFILE = setting("AWS_PROFILE", "default")
 AWS_REGION = setting("AWS_REGION", "ap-southeast-2")
 TABLE = setting("TABLE", "quackalog-person")

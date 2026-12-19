@@ -17,6 +17,9 @@ On your laptop:
 
 ## Decisions
 
+**Who reads and writes the table?**
+Only the Lambda. The duck asks it questions over the WebSocket, so nobody needs an AWS login. See [network.md](network.md).
+
 **Why one table?**
 Every question above is one query on one table, and DynamoDB has no joins, so splitting into tables only adds wiring.
 
@@ -42,7 +45,7 @@ An item is capped at 400 KB, appending to a list rewrites the whole item (billed
 A `begins_with REPO#` query on my `pk` already finds them, so a list would only be a second copy to keep in sync.
 
 **Why a user id, not email?**
-Git emails can differ per repo, but a person is one profile. A one-time sign-in makes a user id, and every git email the person uses is listed on that profile.
+Git emails can differ per repo, but a person is one profile. A one-time sign-up makes a user id and a private token, and every git email the person uses is listed on that profile.
 
 **Why a `gsi_sk` on the team index?**
 The index finds a repo's members (`MEMBER#`) and the person behind a connection (`PERSON#`). The `gsi_sk` prefix lets one query fetch just one kind.
@@ -58,7 +61,7 @@ On the laptop only, as one raw file per day for each team code. DynamoDB gets on
 1. Query `pk = PERSON#me`, `sk begins_with REPO#`.
 2. Query index `team`: `gsi_pk = REPO#<code>`, `gsi_sk begins_with MEMBER#`.
 3. Query `pk = PERSON#them`, `sk begins_with CONN#`.
-4. Query `pk = PERSON#me`, `sk begins_with MSG#<code>#`, then delete each row once it is saved on the laptop.
+4. Query `pk = PERSON#me`, `sk begins_with MSG#<code>#`, then delete each row once the duck says it is saved.
 5. Read `todos-<code>.json`.
 6. Read `log-<code>.json` and `log-opened-<code>.json`.
 7. Read `journals/<code>/daily/`.
@@ -68,13 +71,13 @@ On the laptop only, as one raw file per day for each team code. DynamoDB gets on
 One DynamoDB table, `quackalog-person`, with one index, `team`.
 
 - `pk` is always `PERSON#<userId>`.
-- `code` is the repo's 6-character team code.
+- `code` is the team code: 8 random letters and digits, made by the Lambda.
 - `time` is an ISO-8601 UTC timestamp, so rows sort by time.
 - `from` always holds a user id.
 
 | Row | `sk` | Fields | `gsi_pk` / `gsi_sk` |
 |---|---|---|---|
-| Profile | `PROFILE` | name, nickname, duck name, GitHub username, git emails, settings | |
+| Profile | `PROFILE` | name, nickname, duck name, GitHub username, git emails, settings, token_hash | |
 | Repo membership | `REPO#<code>` | role (solo, leader or member), git email used in this repo | `REPO#<code>` / `MEMBER#<userId>` |
 | Mailbox message | `MSG#<code>#<time>` | from, code, kind (chat, broadcast, alert, push, task or status), to (a user id, or team), text, time, task_id, title | |
 | Shared decision | `DECISION#<code>#<time>` | text | `REPO#<code>` / `DECISION#<time>` |

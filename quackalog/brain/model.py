@@ -1,8 +1,7 @@
 from quackalog.brain.server import ensure_server
 from quackalog.core.settings import (
-    BEDROCK_MODEL, BRAIN, MAX_REPLY_TOKENS, OLLAMA_CONTEXT, OLLAMA_HOST, OLLAMA_KEEP_ALIVE, OLLAMA_MODEL,
+    AWS_REGION, BEDROCK_MODEL, BRAIN, MAX_REPLY_TOKENS, OLLAMA_CONTEXT, OLLAMA_HOST, OLLAMA_KEEP_ALIVE, OLLAMA_MODEL,
 )
-from quackalog.store.db import session
 
 OLLAMA_OPTIONS = {"num_ctx": OLLAMA_CONTEXT}
 
@@ -14,9 +13,10 @@ def ollama_model(max_tokens=MAX_REPLY_TOKENS, **options):
                        keep_alive=OLLAMA_KEEP_ALIVE, options=OLLAMA_OPTIONS, **options)
 
 
+# Uses the AWS_BEARER_TOKEN_BEDROCK key from .env.
 def bedrock_model(max_tokens=MAX_REPLY_TOKENS, **options):
     from strands.models import BedrockModel
-    return BedrockModel(boto_session=session(), model_id=BEDROCK_MODEL, max_tokens=max_tokens, **options)
+    return BedrockModel(region_name=AWS_REGION, model_id=BEDROCK_MODEL, max_tokens=max_tokens, **options)
 
 
 # Switch with BRAIN in core/settings.py; the rest of the app doesn't change.

@@ -2,7 +2,7 @@ import sys
 import threading
 
 from quackalog.brain.agent import ask
-from quackalog.brain.context import build_context
+from quackalog.brain.context import build_context, latest_commits
 from quackalog.brain.model import warm_up
 from quackalog.brain.summary import refresh_summary
 from quackalog.core.local_state import duck_name_or_default
@@ -22,17 +22,17 @@ def explain(error):
     return f"my brain hit a problem ({type(error).__name__})."
 
 
-# Run when the duck starts, so the first answer doesn't wait for AWS, GitHub or the model to load.
+# Run when the duck starts, so the first answer doesn't wait for GitHub or the model to load.
 def get_ready():
-    build_context(*whose())
+    latest_commits()
     warm_up()
 
 
 # Called by the duck for each message. The context is read first, so it holds only earlier notes.
-def respond(text):
+def respond(ask_team, text):
     user_id, code = whose()
-    context = build_context(user_id, code)
-    add_entry(user_id, code, text)
+    context = build_context(ask_team, user_id, code)
+    add_entry(ask_team, code, text)
     try:
         answer = ask(duck_name_or_default(), context, text)
     except Exception as error:  # the duck should never crash because the model is down

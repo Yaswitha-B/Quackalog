@@ -1,25 +1,14 @@
+from quackalog.network.wire import Refused, ask_once
 from quackalog.team.ask import ask
-from quackalog.store.keys import MEMBER, PROFILE, id_after, member_key, person_key, repo_key
-from quackalog.store.db import get, put, team_rows
 
 
-def membership(user_id, code, role, email):
-    return {
-        "pk": person_key(user_id),
-        "sk": repo_key(code),
-        "role": role,
-        "email": email,
-        "gsi_pk": repo_key(code),
-        "gsi_sk": member_key(user_id),
-    }
+# `ask_team` asks over the running duck's connection. Each member has an id, a name and a role.
+def members(ask_team):
+    return ask_team("members")
 
 
-def members(code):
-    return team_rows(repo_key(code), MEMBER)
-
-
-def member_names(code):
-    return {id_after(row["pk"]): get(row["pk"], PROFILE)["nickname"] for row in members(code)}
+def member_names(ask_team):
+    return {member["id"]: member["name"] for member in members(ask_team)}
 
 
 # One word per person, as it is typed after an @.
@@ -27,14 +16,14 @@ def handle(name):
     return "".join(name.split())
 
 
-def ask_join_code():
+def create_team(role, email):
+    return ask_once("create_team", role=role, email=email)
+
+
+def join_team(email):
     while True:
         code = (ask("Join code") or "").upper()
-        if members(code):
-            return code
-        print("No team has that code. Try again.")
-
-
-def add_member(user_id, code, role, email):
-    put(membership(user_id, code, role, email))
-    return code
+        try:
+            return ask_once("join_team", code=code, email=email)
+        except Refused as error:
+            print(f"{error} Try again.")

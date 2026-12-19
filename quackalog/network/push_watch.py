@@ -5,8 +5,8 @@ import zlib
 from quackalog.core.local_state import save_push_time, saved_push_time
 from quackalog.git.pushes import describe_push, origin_moves, pushed_files, pushed_titles, pushes_after
 from quackalog.network.actions import broadcast
-from quackalog.network.commands import SEND_ERRORS
 from quackalog.network.push_files import with_files
+from quackalog.network.wire import NETWORK_ERRORS
 
 CHECK_SECONDS = 5
 READ_ERRORS = (OSError, ValueError, IndexError, zlib.error)
@@ -29,6 +29,6 @@ def watch_pushes(mailbox, repo_root):
         mailbox.link.connected.wait()
         try:
             tell_pushes(mailbox, repo_root)
-        except (*SEND_ERRORS, *READ_ERRORS) as error:
+        except (*NETWORK_ERRORS, *READ_ERRORS) as error:
             print(f"Push not told yet: {error!r}", file=sys.stderr)
         time.sleep(CHECK_SECONDS)

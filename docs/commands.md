@@ -8,4 +8,3 @@
 - `duck summarize`: show what got done this week: finished tasks, team updates and a summary of your notes.
 - `duck setup-brain`: download the duck's local AI model, about 2 GB (one-time setup).
 - `duck help`: show the list of commands.
-- `duck add-team-index`: add the team index to the DynamoDB table (one-time setup).

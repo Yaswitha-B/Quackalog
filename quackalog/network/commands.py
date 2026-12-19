@@ -1,14 +1,11 @@
 import re
 
-from websockets.exceptions import WebSocketException
-
 from quackalog.network.actions import TEAM, broadcast, chat
-from quackalog.network.mailbox import AWS_ERRORS
+from quackalog.network.wire import NETWORK_ERRORS
 from quackalog.team.teams import handle
 
 # "@ravi lunch?", "@ravi task Add join screen", "@team task Pull main" or "@team alert We need this by 5"
 COMMAND = re.compile(r"@(\S+)\s+(?:(task|alert)\s+)?(.+)", re.IGNORECASE | re.DOTALL)
-SEND_ERRORS = (ConnectionError, WebSocketException, *AWS_ERRORS)
 NOT_CONNECTED = "I can't reach your team right now, so nothing was sent. Try again in a moment?"
 
 
@@ -57,6 +54,6 @@ def run_command(mailbox, text):
     word, kind = word.lower().rstrip(",:"), kind and kind.lower()
     try:
         return to_team(mailbox, kind, body) if word == TEAM else to_person(mailbox, kind, word, body)
-    except SEND_ERRORS as error:
+    except NETWORK_ERRORS as error:
         print(f"Send failed: {error!r}")
         return NOT_CONNECTED
