@@ -1,13 +1,11 @@
 import json
 
 import people
-from checks import Refused, choice_in, list_in, long_text_in, number_in, text_in
-from rows import (delete, id_after, index_rows, is_member, member_rows, message_key, nickname, now, person_key, person_rows,
-                  put, team_key)
+from checks import Refused, choice_in, list_in, text_in
+from rows import delete, id_after, is_member, member_rows, message_key, nickname, person_key, person_rows
 
 ROW_ONLY = {"pk", "sk", "expires"}
 MAX_BATCH = 90_000  # API Gateway sends at most 128 KB at once
-MAX_DECISIONS = 20
 NEW_TEAM_ROLES = {"solo", "leader"}
 
 
@@ -49,17 +47,6 @@ def members(user_id, code, body):
     return [member(row) for row in member_rows(code)]
 
 
-def share_decision(user_id, code, body):
-    text, time = long_text_in(body, "text"), now()
-    put(user_id, f"DECISION#{code}#{time}", text=text, gsi_pk=team_key(code), gsi_sk=f"DECISION#{time}")
-
-
-def decisions(user_id, code, body):
-    limit = number_in(body, "limit", MAX_DECISIONS)
-    newest = index_rows(team_key(code), "DECISION#", ScanIndexForward=False, Limit=limit)
-    return [{"id": id_after(row["pk"]), "text": row["text"]} for row in newest]
-
-
 def as_message(row):
     return {field: value for field, value in row.items() if field not in ROW_ONLY}
 
@@ -82,8 +69,7 @@ def collected(user_id, code, body):
 
 
 PERSON_ASKS = {"add_email": add_email, "name_duck": name_duck, "create_team": create_team, "join_team": join_team}
-TEAM_ASKS = {"members": members, "share_decision": share_decision, "decisions": decisions, "waiting": waiting,
-             "collected": collected}
+TEAM_ASKS = {"members": members, "waiting": waiting, "collected": collected}
 
 
 # What a duck may ask depends on its connection: signed in, and for which team.

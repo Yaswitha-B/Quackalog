@@ -1,6 +1,6 @@
 # Database design
 
-DynamoDB holds only what teammates must share: the team list, shared decisions, and a mailbox for messages a duck hasn't saved yet. Everything personal stays on each person's laptop.
+DynamoDB holds only what teammates must share: the team list, and a mailbox for messages a duck hasn't saved yet. Everything personal stays on each person's laptop.
 
 I designed the table around the questions the app has to answer.
 
@@ -56,7 +56,7 @@ The index finds a repo's members (`MEMBER#`) and the person behind a connection 
 Anyone on the team, to anyone, including themselves. The leader has no special powers here.
 
 **Where does the journal live?**
-On the laptop only, as one raw file per day for each team code. DynamoDB gets only a copy of each decision, because teammates' ducks show those.
+On the laptop only, as one raw file per day for each team code. No note is ever sent to DynamoDB.
 
 ## How each question is answered
 
@@ -82,7 +82,6 @@ One DynamoDB table, `quackalog-person`, with one index, `team`.
 | Profile | `PROFILE` | name, nickname, duck name, GitHub username, git emails, settings, token_hash | |
 | Repo membership | `REPO#<code>` | role (solo, leader or member), git email used in this repo | `REPO#<code>` / `MEMBER#<userId>` |
 | Mailbox message | `MSG#<code>#<time>` | from, code, kind (chat, broadcast, alert, push, task or status), to (a user id, or team), text, time, task_id, title | |
-| Shared decision | `DECISION#<code>#<time>` | text | `REPO#<code>` / `DECISION#<time>` |
 | Open connection | `CONN#<connectionId>` | code, expires (TTL, 2 hours) | `CONN#<connectionId>` / `PERSON#<userId>` |
 
 ### On the laptop
@@ -94,7 +93,6 @@ In `~/.quackalog`, one file per team:
 | `todos-<code>.json` | This person's to-dos | id, title, from and to (a user id, or self), name and to_name (what to show for them), status (open, in progress, done, stuck or rejected), changed (when the status last changed), cleared (gone from the panel, still counted in the week) |
 | `log-<code>.json` | The last 500 messages that reached this laptop | the message, plus the sender's name, and seen |
 | `log-opened-<code>.json` | How far each log has been read with `duck log` | one time per log |
-| `decisions-<code>.json` | Decisions not shared with the team yet, such as ones made offline | a list of texts |
 | `summary-<code>.json` | The project summary the brain reads | text, upto (time of the last note covered) |
 
 The journal is in `~/.quackalog/journals/<code>/`, as plain text that opens anywhere. Its dates and times are the laptop's own:

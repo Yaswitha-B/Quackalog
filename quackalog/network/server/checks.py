@@ -33,13 +33,6 @@ def choice_in(body, field, choices):
     return value
 
 
-def number_in(body, field, most):
-    value = body.get(field)
-    if type(value) is not int or value < 1:
-        raise Refused(f"The {field} must be a number above 0.")
-    return min(value, most)
-
-
 def list_in(body, field):
     value = body.get(field)
     if not isinstance(value, list) or not all(isinstance(item, str) for item in value):

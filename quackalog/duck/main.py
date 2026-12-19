@@ -17,7 +17,6 @@ from quackalog.duck.talk import listen_bubble, load_names, on_heard
 from quackalog.duck.welcome import welcome_back
 from quackalog.duck.window import duck_area, make_label, make_window, place, show, to_photos, work_area
 from quackalog.git.git_info import require_repo
-from quackalog.journal.decisions import share_decisions
 from quackalog.network.logs import TEAM_UPDATES, mark_log_seen
 from quackalog.network.mailbox import Mailbox
 from quackalog.network.push_watch import watch_pushes
@@ -44,14 +43,6 @@ def say_hello(app, text, updates):
     mark_log_seen(app.mailbox.code, TEAM_UPDATES, updates)
 
 
-# These wait until the open bubble is closed, so they never cover an answer.
-def show_waiting(app):
-    if not app.problems.empty():
-        say(app, app.problems.get())
-    else:
-        take(app.notices, lambda text: notice(app, text))
-
-
 # One at a time, so one answer never covers another.
 def show_answer(app):
     if not app.heard.empty():
@@ -61,7 +52,7 @@ def show_answer(app):
     elif not app.replies.empty():
         say(app, app.replies.get())
     elif not is_open(card(app)):
-        show_waiting(app)
+        take(app.notices, lambda text: notice(app, text))
 
 
 # Worker results and mail become bubbles here, on the UI thread.
@@ -95,12 +86,6 @@ def tick(app):
     app.root.after(TICK_MS, tick, app)
 
 
-# Decisions made while offline go out once the duck is connected.
-def share_waiting_decisions(app):
-    app.mailbox.link.connected.wait()
-    share_decisions(app.mailbox.ask, app.problems.put, app.mailbox.code)
-
-
 # In the middle of the main monitor, on the taskbar.
 def make_duck():
     area = work_area(0, 0)
@@ -127,7 +112,6 @@ def main(on_ready):
     on_ready()
     app.mailbox.start()
     in_thread(watch_pushes, app.mailbox, app.repo)
-    in_thread(share_waiting_decisions, app)
     in_thread(greet, app)
     load_names(app)
     tick(app)

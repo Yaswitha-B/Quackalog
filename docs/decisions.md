@@ -37,7 +37,7 @@ So nothing lands in teammates' git. `~` is the home folder on both Windows and L
 Strands Agents, AWS's open-source agent library. By default it runs a free local model through Ollama, so anyone can try the duck without an AWS account. Setting `DUCK_BRAIN` in `.env` switches it to Amazon Bedrock. The AI runs only when someone talks to the duck, for `duck journal` and `duck summarize`, and once a week to finish last week's summary.
 
 **What does the brain know when it answers?**
-The project summary, the team and roles, the latest decisions, unfinished to-dos, the last day's commits, the last 5 notes, and up to 5 older notes that share words with the question. Each source is one function in `brain/context.py`, and one that fails is skipped.
+The project summary, the team and roles, unfinished to-dos, the last day's commits, the last 5 notes, and up to 5 older notes that share words with the question. Each source is one function in `brain/context.py`, and one that fails is skipped.
 
 **How are replies kept quick on a laptop?**
 Short answers, a short prompt, and the model stays loaded for 30 minutes after the last message. For a slower laptop, `DUCK_OLLAMA_MODEL` in `.env` can be set to the smaller `llama3.2:1b`.
@@ -54,7 +54,7 @@ Nothing replaces the bubble while someone is talking or typing in it, so their w
 On the laptop only, in the duck's folder: one raw file per day for each team code, so projects don't mix. See [db.md](db.md).
 
 **What goes in it?**
-Everything said to the duck, word for word. Notes starting with "decided", "decision:" or "let's go with" are also shared with the team, and the duck says when it does that. One made offline is shared later. If one can't be shared, such as one that is too long, the duck says why and it stays in the journal.
+Everything said to the duck, word for word. Every note is treated the same: it stays on the laptop. To tell the team something, such as a decision, people send it themselves with `@team`.
 
 **What does `duck journal` show?**
 Today so far, rewritten by the duck and linked to the last 3 journaled days. `duck journal 2026-12-18` shows that day, and `-r` shows the raw notes. A past day is written once and kept, since it can't change; today is written fresh each time.

@@ -48,8 +48,8 @@ def person_rows(user_id, prefix):
     return rows(Key("pk").eq(person_key(user_id)) & Key("sk").begins_with(prefix), ConsistentRead=True)
 
 
-def index_rows(gsi_pk, prefix, **options):
-    return rows(Key("gsi_pk").eq(gsi_pk) & Key("gsi_sk").begins_with(prefix), IndexName=TEAM_INDEX, **options)
+def index_rows(gsi_pk, prefix):
+    return rows(Key("gsi_pk").eq(gsi_pk) & Key("gsi_sk").begins_with(prefix), IndexName=TEAM_INDEX)
 
 
 def get(user_id, sk):

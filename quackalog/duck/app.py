@@ -32,7 +32,6 @@ class App:
     greetings: queue.Queue = field(default_factory=queue.Queue)
     drafts: queue.Queue = field(default_factory=queue.Queue)
     notices: queue.Queue = field(default_factory=queue.Queue)
-    problems: queue.Queue = field(default_factory=queue.Queue)
     names: list = field(default_factory=list)
     teammates: list = field(default_factory=list)
     todos: TodoPanel = None

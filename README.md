@@ -4,13 +4,13 @@
 
 It's December, and a hackathon team has just scattered: one person is on a train home, one is wrapping presents, one is coding at 2 AM. Nobody is online at the same time, and by January nobody remembers who decided what, or why.
 
-Quackalog is my answer to that: a small duck in a Santa hat and a red scarf, on each teammate's desktop. You talk to it like any rubber duck. It keeps a journal of what you're thinking, remembers your decisions, and passes messages to your teammates' ducks. If someone is away, their duck hands over everything when they're back.
+Quackalog is my answer to that: a small duck in a Santa hat and a red scarf, on each teammate's desktop. You talk to it like any rubber duck. It keeps a journal of what you're thinking, answers from it, and passes messages to your teammates' ducks. If someone is away, their duck hands over everything when they're back.
 
 I built it for WeMakeDevs Winter Hacks with AWS Builder Center.
 
 ## What it does
 
-1. **Listens.** Click the duck and talk, or double-click and type. It saves your thought and answers from your notes, your decisions and your recent commits.
+1. **Listens.** Click the duck and talk, or double-click and type. It saves your thought and answers from your notes, your to-dos and recent commits.
 2. **Keeps your journal.** `duck journal` turns the day's notes into a short entry. `duck summarize` sums up your week.
 3. **Carries messages and tasks.** Say "tell Ravi to add the join screen". You check the message, and the task shows up on Ravi's duck. Ravi answers done, stuck or reject, and your duck tells you.
 4. **Watches pushes.** When a teammate pushes, your duck says what changed, and warns you if you're working on the same files.
@@ -26,12 +26,12 @@ teammate's duck <--WebSocket---+
 
 1. **API Gateway (WebSocket)** keeps each duck connected, so messages arrive live.
 2. **Lambda** checks who is asking, and delivers each message. It's the only code that touches the database, so nobody on the team needs an AWS login.
-3. **DynamoDB** holds the team list, shared decisions, and messages for anyone who is away. A message is deleted once their duck has it.
+3. **DynamoDB** holds the team list, and messages for anyone who is away. A message is deleted once their duck has it.
 4. **Strands Agents**, AWS's open-source agent library, runs the duck's brain. It uses a free model on your laptop, or Amazon Bedrock if you change one setting.
 
 ## Choices I made
 
-1. **Private first.** The journal and the voice recognition stay on the laptop. Only messages, tasks, decisions and push details go to the team.
+1. **Private first.** By default, everything you tell the duck stays in your journal, on your laptop. Only the messages and tasks you send, and details of your pushes, go to the team.
 2. **Free to try.** The AI runs locally by default, so trying the duck needs no AWS account and no API key.
 3. **No lost messages.** Each message waits in DynamoDB until the other duck confirms it has saved it, so a sleeping laptop misses nothing.
 4. **Works alone too.** Without a team, the duck needs no network address or sign-up.
@@ -81,8 +81,7 @@ The first time you talk to it, it downloads a small speech model. Everything you
 Your journal, to-dos and received messages stay in the `.quackalog` folder in your home folder. Your voice is turned into text on your laptop. In a team, these leave it:
 
 1. Messages and tasks you send, and the status of tasks you were given.
-2. Notes that start with "decided", "decision:" or "let's go with". The duck tells you when it shares one.
-3. For each push: its branch, commit titles and file names.
+2. For each push: its branch, commit titles and file names.
 
 If you switch the brain to Bedrock, what you say and the notes it needs also go to AWS.
 

@@ -46,7 +46,7 @@ API Gateway picks the route from the message's `action`.
 | `task` | Deliver it to the assignee |
 | `status` | Deliver the new status to the giver |
 | `chat` | Deliver to one teammate, or to everyone but the sender |
-| `ask` | Answer a question: sign up, make or join a team, list members, share or read decisions, collect waiting messages |
+| `ask` | Answer a question: sign up, make or join a team, list members, collect or confirm waiting messages |
 
 "Deliver" means: put it in the mailbox, then push it to the receiver's open connections.
 

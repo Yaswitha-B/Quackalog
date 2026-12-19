@@ -32,11 +32,6 @@ def team_lines(question):
     return [f"{person['name']}: {person['role']}" for person in question.people.values()]
 
 
-def decision_lines(question):
-    decisions = question.ask_team("decisions", limit=CONTEXT_ROWS)
-    return [f"{question.people[decision['id']]['name']}: {clip(decision['text'])}" for decision in decisions]
-
-
 def task_lines(question):
     return [describe_todo(todo) for todo in unfinished_todos(question.code)[:CONTEXT_ROWS]]
 
@@ -68,7 +63,6 @@ def found_lines(question):
 SOURCES = {
     "Project summary": summary_lines,
     "Team": team_lines,
-    "Latest decisions, newest first": decision_lines,
     "The developer's unfinished to-dos": task_lines,
     "Commits in the last day": commit_lines,
     "The developer's latest notes, oldest first": journal_lines,
