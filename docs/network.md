@@ -177,7 +177,7 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - `quackalog/network/push_watch.py`: tells the team about them.
 - `quackalog/network/push_files.py`: the file list in a push alert, and the warning made from it.
 - `deploy/network.py` (run with `python -m deploy.network`): creates or updates the role, Lambda and API, and prints the URL. Running it again changes nothing that already matches.
-- The URL goes in `quackalog/core/settings.py` as `NETWORK_URL`, so every teammate's duck gets it from the repo.
+- The URL goes in `.env` as `DUCK_NETWORK_URL`. It is not in the code.
 
 ## Security, kept simple for the hackathon
 

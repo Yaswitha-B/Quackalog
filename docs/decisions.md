@@ -21,7 +21,7 @@ On your profile in DynamoDB, so teammates' ducks can see it, and in `~/.quackalo
 So nothing lands in teammates' git. `~` is the home folder on both Windows and Linux.
 
 **Which AI does the duck use?**
-Strands Agents, AWS's open-source agent library. It runs a free local model through Ollama now, and switches to Bedrock by changing `BRAIN` in `core/settings.py`. It runs only when you talk to the duck, for `duck journal` and `duck summarize`, and once a week to finish last week's summary.
+Strands Agents, AWS's open-source agent library. It runs a free local model through Ollama now, and switches to Bedrock by setting `DUCK_BRAIN` in `.env`. It runs only when you talk to the duck, for `duck journal` and `duck summarize`, and once a week to finish last week's summary.
 
 **How are replies kept quick on a laptop?**
 Short answers, a short prompt, and the model stays loaded for 30 minutes after the last message. If it is still slow, set `OLLAMA_MODEL` to `llama3.2:1b`.
