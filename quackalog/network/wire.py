@@ -9,6 +9,7 @@ from quackalog.core.local_state import saved_token, saved_user_id
 from quackalog.core.settings import network_url
 
 REPLY_SECONDS = 10
+SAFE_STARTS = ("wss://", "ws://127.0.0.1")  # encrypted, or a test on this laptop
 
 
 # The Lambda understood the question and said no. The text is for the person to read.
@@ -19,10 +20,16 @@ class Refused(Exception):
 NETWORK_ERRORS = (OSError, WebSocketException, Refused)
 
 
+def safe_url():
+    if not network_url().startswith(SAFE_STARTS):
+        raise ConnectionError("The network address must start with wss://")
+    return network_url()
+
+
 # The token goes in a header, because addresses end up in logs.
 def open_socket(user_id=None, token=None, code=None):
     who = urlencode({name: value for name, value in {"user": user_id, "code": code}.items() if value})
-    return connect(f"{network_url()}?{who}", additional_headers={"Authorization": f"Bearer {token}"})
+    return connect(f"{safe_url()}?{who}", additional_headers={"Authorization": f"Bearer {token}"})
 
 
 def question(do, details):

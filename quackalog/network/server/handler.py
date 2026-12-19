@@ -2,6 +2,7 @@ import json
 import time
 
 from asks import answer, reply_to, sign_up
+from checks import Refused
 from messages import chat, give_task, management, response, send, tell_status
 from people import has_token
 from rows import conn_key, delete, expires_in, id_after, index_rows, is_member, person_key, put
@@ -59,7 +60,7 @@ def disconnect(connection_id):
 
 
 def ask(client, connection_id, body):
-    if body["do"] == "sign_up":
+    if body.get("do") == "sign_up":
         reply = reply_to(body, sign_up, body)
     else:
         reply = reply_to(body, answer, *sender(connection_id), body)
@@ -69,7 +70,13 @@ def ask(client, connection_id, body):
 
 def pass_on(client, connection_id, route, body):
     user_id, code = sender(connection_id)
-    return MESSAGES[route](client, user_id, code, body) if code else response(403)
+    if code is None:
+        return response(403)
+    try:
+        return MESSAGES[route](client, user_id, code, body)
+    except Refused as error:
+        print(f"Refused: {error}")
+        return response(400)
 
 
 def handler(event, context):

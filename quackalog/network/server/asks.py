@@ -1,6 +1,7 @@
 import json
 
 import people
+from checks import TEXT_LENGTH, Refused, choice_in, list_in, number_in, text_in
 from rows import (delete, id_after, index_rows, is_member, member_rows, message_key, nickname, now, person_key, person_rows,
                   put, team_key)
 
@@ -10,37 +11,33 @@ MAX_DECISIONS = 20
 NEW_TEAM_ROLES = {"solo", "leader"}
 
 
-class Refused(Exception):
-    pass
-
-
 def sign_up(body):
-    return people.create_person(body["name"], body["github"], body["email"])
+    return people.create_person(text_in(body, "name"), text_in(body, "github"), text_in(body, "email"))
 
 
 def add_email(user_id, code, body):
-    people.save_email(user_id, body["email"])
+    people.save_email(user_id, text_in(body, "email"))
 
 
 def name_duck(user_id, code, body):
-    people.save_duck_name(user_id, body["duck_name"])
+    people.save_duck_name(user_id, text_in(body, "duck_name"))
 
 
 def create_team(user_id, code, body):
-    if body["role"] not in NEW_TEAM_ROLES:
-        raise Refused("A new team is either solo or has a leader.")
+    role, email = choice_in(body, "role", NEW_TEAM_ROLES), text_in(body, "email")
     new_code = people.new_code()
-    people.add_member(user_id, new_code, body["role"], body["email"])
+    people.add_member(user_id, new_code, role, email)
     return new_code
 
 
 # Joining again changes nothing, so a leader stays the leader.
 def join_team(user_id, code, body):
-    if not people.team_exists(body["code"]):
+    wanted, email = text_in(body, "code"), text_in(body, "email")
+    if not people.team_exists(wanted):
         raise Refused("No team has that code.")
-    if not is_member(user_id, body["code"]):
-        people.add_member(user_id, body["code"], "member", body["email"])
-    return body["code"]
+    if not is_member(user_id, wanted):
+        people.add_member(user_id, wanted, "member", email)
+    return wanted
 
 
 def member(row):
@@ -53,12 +50,13 @@ def members(user_id, code, body):
 
 
 def share_decision(user_id, code, body):
-    time = now()
-    put(user_id, f"DECISION#{code}#{time}", text=body["text"], gsi_pk=team_key(code), gsi_sk=f"DECISION#{time}")
+    text, time = text_in(body, "text", TEXT_LENGTH), now()
+    put(user_id, f"DECISION#{code}#{time}", text=text, gsi_pk=team_key(code), gsi_sk=f"DECISION#{time}")
 
 
 def decisions(user_id, code, body):
-    newest = index_rows(team_key(code), "DECISION#", ScanIndexForward=False, Limit=min(body["limit"], MAX_DECISIONS))
+    limit = number_in(body, "limit", MAX_DECISIONS)
+    newest = index_rows(team_key(code), "DECISION#", ScanIndexForward=False, Limit=limit)
     return [{"id": id_after(row["pk"]), "text": row["text"]} for row in newest]
 
 
@@ -79,7 +77,7 @@ def waiting(user_id, code, body):
 
 # Sent once the duck has saved them, so nothing is deleted before it is safe.
 def collected(user_id, code, body):
-    for time in body["times"]:
+    for time in list_in(body, "times"):
         delete(person_key(user_id), message_key(code, time))
 
 
@@ -95,14 +93,15 @@ def allowed_asks(user_id, code):
 
 def answer(user_id, code, body):
     asks = allowed_asks(user_id, code)
-    if body["do"] not in asks:
+    do = text_in(body, "do")
+    if do not in asks:
         raise Refused("This duck can't ask for that.")
-    return asks[body["do"]](user_id, code, body)
+    return asks[do](user_id, code, body)
 
 
 # The reply carries the question's id, so the duck can match the two.
 def reply_to(body, work, *details):
     try:
-        return {"id": body["id"], "answer": work(*details)}
+        return {"id": body.get("id"), "answer": work(*details)}
     except Refused as error:
-        return {"id": body["id"], "error": str(error)}
+        return {"id": body.get("id"), "error": str(error)}

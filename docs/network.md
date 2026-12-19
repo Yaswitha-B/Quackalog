@@ -174,7 +174,7 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - `quackalog/duck/todo_panel.py`: the to-do list window.
 - `quackalog/duck/mail.py`: the words and buttons for each kind of message.
 - `quackalog/network/wire.py`: opens the connection, and asks one question for commands that run without the duck.
-- `quackalog/network/server/`: the Lambda, the only code that touches DynamoDB. `handler.py` picks the route, `messages.py` delivers messages, `asks.py` answers ducks, `people.py` makes users and teams, `rows.py` reads and writes the table.
+- `quackalog/network/server/`: the Lambda, the only code that touches DynamoDB. `handler.py` picks the route, `messages.py` delivers messages, `asks.py` answers ducks, `checks.py` checks what they send, `people.py` makes users and teams, `rows.py` reads and writes the table.
 - `quackalog/git/pushes.py`: finds your pushes and their commit titles in git's files.
 - `quackalog/network/push_watch.py`: tells the team about them.
 - `quackalog/network/push_files.py`: the file list in a push alert, and the warning made from it.
@@ -186,6 +186,7 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - Each person gets a private token at sign-up. The table keeps only its hash, so a user id alone proves nothing.
 - Team codes are random, so nobody can work one out from the repo.
 - A duck can ask only for what its own team shares, never for a database query.
+- Every field a duck sends is checked for its type and length. The duck only connects to `wss://` addresses, so the token always travels encrypted.
 - At most 20 requests a second, so a stranger can't run up the bill.
 - Anyone with the network address and a team code can join that team, so share the two only with teammates.
 

@@ -3,6 +3,7 @@ from functools import cache
 
 import boto3
 
+from checks import TEXT_LENGTH, choice_in, text_in
 from rows import delete, id_after, is_member, member_rows, message_key, nickname, now, person_rows, put
 
 CHAT_KINDS = {"chat", "broadcast", "alert", "push"}
@@ -55,14 +56,14 @@ def deliver_to_member(client, to, msg):
 
 
 def give_task(client, user_id, code, body):
-    return deliver_to_member(client, body["to"], message(user_id, code, "task", body["title"], task_id=body["task_id"]))
+    msg = message(user_id, code, "task", text_in(body, "title", TEXT_LENGTH), task_id=text_in(body, "task_id"))
+    return deliver_to_member(client, text_in(body, "to"), msg)
 
 
 def tell_status(client, user_id, code, body):
-    if body["status"] not in STATUSES:
-        return response(400)
-    msg = message(user_id, code, "status", body["status"], task_id=body["task_id"], title=body["title"])
-    return deliver_to_member(client, body["to"], msg)
+    msg = message(user_id, code, "status", choice_in(body, "status", STATUSES), task_id=text_in(body, "task_id"),
+                  title=text_in(body, "title", TEXT_LENGTH))
+    return deliver_to_member(client, text_in(body, "to"), msg)
 
 
 def broadcast(client, msg):
@@ -74,9 +75,6 @@ def broadcast(client, msg):
 
 
 def chat(client, user_id, code, body):
-    if body["kind"] not in CHAT_KINDS:
-        return response(400)
-    msg = message(user_id, code, body["kind"], body["text"], to=body["to"])
-    if body["to"] == "team":
-        return broadcast(client, msg)
-    return deliver_to_member(client, body["to"], msg)
+    to = text_in(body, "to")
+    msg = message(user_id, code, choice_in(body, "kind", CHAT_KINDS), text_in(body, "text", TEXT_LENGTH), to=to)
+    return broadcast(client, msg) if to == "team" else deliver_to_member(client, to, msg)
