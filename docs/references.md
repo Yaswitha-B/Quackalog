@@ -34,3 +34,4 @@ Downloaded by the person who installs the duck. They are not in this repo.
 | Asset | Author | Used for | License | Link |
 |---|---|---|---|---|
 | Ducky 3 (32x32 sprite sheet: idle, walk, bounce) | CazBee | The duck. We recoloured it yellow and added the winter clothes | CC0 1.0 | https://caz-bee.itch.io/ducky-3 |
+| Quack sound | Original, made for Quackalog with Claude Code | The duck's quack | AGPL-3.0, like the rest of Quackalog | `quackalog/duck/assets/quack.wav` |
