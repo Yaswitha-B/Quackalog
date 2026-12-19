@@ -4,7 +4,7 @@ from quackalog.duck.card import is_open, layout_card
 from quackalog.duck.config import DUCK_SIZE, NAP_MINUTES
 from quackalog.duck.menu import bind_menu, make_menu
 from quackalog.duck.pointer import bind_pointer
-from quackalog.duck.talk import start_listen, start_typing, stop_listen
+from quackalog.duck.talk import cancel_listen, start_listen, start_typing, stop_listen
 from quackalog.duck.todo_panel import TodoPanel
 from quackalog.duck.window import duck_area, place
 from quackalog.team.todos import all_todos
@@ -21,7 +21,7 @@ def on_click(app):
 
 def on_escape(app):
     if app.listening:
-        stop_listen(app)
+        cancel_listen(app)
     else:
         close(app)
 

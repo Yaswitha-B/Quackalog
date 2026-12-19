@@ -111,6 +111,10 @@ def show_entry(dialogue, visible):
         dialogue.entry.pack_forget()
 
 
+def is_typing(dialogue):
+    return bool(dialogue.entry.winfo_viewable())
+
+
 def show_choices(dialogue, text, buttons, status=""):
     set_text(dialogue, status, text)
     show_entry(dialogue, False)
@@ -121,16 +125,12 @@ def show_message(dialogue, text, on_ok):
     show_choices(dialogue, text, [("Copy", lambda: copy_text(dialogue.message, text), False), ("OK", on_ok, True)])
 
 
-def show_listening(dialogue, on_done):
-    set_text(dialogue, "listening", "I'm listening. Click me or Done when you've finished.")
-    show_entry(dialogue, False)
-    set_buttons(dialogue, [("Done", on_done, True)])
+def show_listening(dialogue, text, on_done, on_cancel):
+    show_choices(dialogue, text, [("Cancel", on_cancel, False), ("Done", on_done, True)], "listening")
 
 
 def show_thinking(dialogue):
-    set_text(dialogue, "thinking", "Hmm, let me think...")
-    show_entry(dialogue, False)
-    set_buttons(dialogue, [])
+    show_choices(dialogue, "Hmm, let me think...", [], "thinking")
 
 
 def fill_entry(entry, text):

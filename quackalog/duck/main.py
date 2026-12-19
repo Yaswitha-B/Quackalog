@@ -2,7 +2,7 @@ import sys
 
 from quackalog.core.background import in_thread
 from quackalog.core.local_state import duck_name_or_default, saved_token
-from quackalog.duck.app import App, card, is_free, over_network, say, take
+from quackalog.duck.app import App, ask_for_text, card, is_busy, is_free, say, take
 from quackalog.duck.card import is_open
 from quackalog.duck.config import DUCK_SIZE, TICK_MS
 from quackalog.duck.controls import bind_controls, on_escape
@@ -11,7 +11,7 @@ from quackalog.duck.inbox import jump, show_next, start_alert
 from quackalog.duck.mention import MentionList
 from quackalog.duck.motion import Duck, frame_index, step
 from quackalog.duck.sprites import load_animations
-from quackalog.duck.talk import load_names, on_heard, type_to_duck
+from quackalog.duck.talk import listen_bubble, load_names, on_heard
 from quackalog.duck.welcome import welcome_back
 from quackalog.duck.window import duck_area, make_label, make_window, place, show, to_photos, work_area
 from quackalog.git.git_info import require_repo
@@ -38,11 +38,22 @@ def say_hello(app, text):
     say(app, text)
 
 
+# One at a time, so one answer never covers another.
+def show_answer(app):
+    if not app.heard.empty():
+        on_heard(app, app.heard.get())
+    elif not app.drafts.empty():
+        ask_for_text(app, *app.drafts.get())
+    else:
+        take(app.replies, lambda text: say(app, text))
+
+
 # Worker results and mail become bubbles here, on the UI thread.
 def show_news(app):
-    take(app.heard, lambda text: on_heard(app, text))
-    take(app.replies, lambda text: say(app, text))
-    take(app.drafts, lambda draft: type_to_duck(app, *draft))
+    if app.listening:
+        take(app.hints, lambda text: listen_bubble(app, text))
+    if not is_busy(app):
+        show_answer(app)
     if is_free(app):
         take(app.greetings, lambda text: say_hello(app, text))
     if app.greeted and not app.alert:
@@ -87,6 +98,6 @@ def main(on_ready):
     app.mailbox.start()
     in_thread(watch_pushes, app.mailbox, require_repo())
     in_thread(greet, app)
-    in_thread(over_network, app, load_names, app)
+    load_names(app)
     tick(app)
     app.root.mainloop()

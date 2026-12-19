@@ -1,4 +1,6 @@
-from quackalog.duck.app import ask_for_text, close_and, present, take
+from functools import partial
+
+from quackalog.duck.app import ask_for_text, close_and, present, problem_with, take
 from quackalog.duck.config import ALERT_QUACK_TICKS
 from quackalog.duck.dialogue import show_choices
 from quackalog.duck.mail import heading, mail_buttons
@@ -19,11 +21,17 @@ def finish(app, message, work, *details):
     close_and(app, work, *details)
 
 
+# A reply that could not be sent comes back in the typing box, with the reason.
+def send_reply(app, message, text):
+    problem = problem_with(app.mailbox.send, chat(message["from"], text))
+    if problem:
+        app.drafts.put((problem, partial(close_and, app, send_reply, app, message), text))
+
+
 def reply_to(app, message):
     stop_alert(app, message)
     app.mailbox.dismiss(message)
-    ask_for_text(app, f"Reply to {message['name']}",
-                 lambda text: close_and(app, app.mailbox.send, chat(message["from"], text)))
+    ask_for_text(app, f"Reply to {message['name']}", partial(close_and, app, send_reply, app, message))
 
 
 def show_mail(app, message):

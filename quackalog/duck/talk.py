@@ -1,14 +1,16 @@
+import queue
 import sys
 from functools import partial
 
 from quackalog.brain.draft import draft_command
 from quackalog.brain.respond import respond
 from quackalog.core.background import in_thread
-from quackalog.duck.app import ask_for_text, ask_if_online, close_and, over_network, present, say
+from quackalog.duck.app import ask_for_text, ask_if_online, close, close_and, present, problem_with, say
 from quackalog.duck.dialogue import show_listening, show_thinking
 from quackalog.duck.voice import start_listening, stop_listening
 from quackalog.network.commands import is_command, mention_names, run_command, teammates
 
+LISTENING = "I'm listening. Click me or Done when you've finished."
 NOT_HEARD = "Sorry, I didn't catch that. Click me and try again?"
 NO_VOICE = "I can't hear right now. Check your mic, or double-click me to type instead."
 NO_BRAIN = "Quack, my brain isn't answering right now. Try again in a moment?"
@@ -21,7 +23,7 @@ def reply_into(app, text):
     try:
         draft = draft_command(text, app.teammates)
         if draft:
-            app.drafts.put((CONFIRM, draft))
+            app.drafts.put((CONFIRM, partial(answer, app), draft))
         else:
             app.replies.put(respond(partial(ask_if_online, app), text))
     except Exception as error:
@@ -40,7 +42,7 @@ def think(app, text):
 def send_command(app, text):
     problem = run_command(app.mailbox, text)
     if problem:
-        app.drafts.put((problem, text))
+        app.drafts.put((problem, partial(answer, app), text))
 
 
 def answer(app, text):
@@ -52,18 +54,33 @@ def answer(app, text):
         say(app, NOT_HEARD)
 
 
+def listen_bubble(app, text):
+    show_listening(app.dialogue, text, lambda: stop_listen(app), lambda: cancel_listen(app))
+    present(app)
+
+
 def start_listen(app):
-    app.listening = start_listening(app.heard, app.replies.put)
+    app.listening = start_listening(app.heard, app.hints.put)
     if app.listening:
-        show_listening(app.dialogue, lambda: stop_listen(app))
-        present(app)
+        listen_bubble(app, LISTENING)
+
+
+def close_mic(app):
+    stop_listening(app.listening)
+    app.listening = None
 
 
 def stop_listen(app):
-    stop_listening(app.listening)
-    app.listening = None
+    close_mic(app)
     show_thinking(app.dialogue)
     present(app)
+
+
+# The words still arrive, but in the old queue, where nobody looks.
+def cancel_listen(app):
+    close_mic(app)
+    app.heard = queue.Queue()
+    close(app)
 
 
 def on_heard(app, text):
@@ -74,16 +91,17 @@ def on_heard(app, text):
 
 
 # Names for the @ list and for drafts. Read ahead on a worker thread, so typing never waits for the network.
-def load_names(app):
+def read_names(app):
     app.names = mention_names(app.mailbox)
     app.teammates = list(teammates(app.mailbox).values())
 
 
-def type_to_duck(app, prompt, text=""):
-    in_thread(over_network, app, load_names, app)
-    ask_for_text(app, prompt, lambda typed: answer(app, typed), text)
+# Being offline needs no bubble here: the list is just not up to date.
+def load_names(app):
+    in_thread(problem_with, read_names, app)
 
 
 def start_typing(app):
     if not app.listening:
-        type_to_duck(app, PROMPT)
+        load_names(app)
+        ask_for_text(app, PROMPT, partial(answer, app))

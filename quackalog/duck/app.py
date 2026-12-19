@@ -4,13 +4,13 @@ from dataclasses import dataclass, field
 
 from quackalog.core.background import in_thread
 from quackalog.duck.card import close_card, is_open, open_card
-from quackalog.duck.dialogue import show_message, show_typing
+from quackalog.duck.dialogue import is_typing, show_message, show_typing
 from quackalog.duck.motion import Duck
 from quackalog.duck.sound import quack
 from quackalog.duck.todo_panel import TodoPanel
 from quackalog.network.commands import NOT_CONNECTED
 from quackalog.network.mailbox import Mailbox
-from quackalog.network.wire import NETWORK_ERRORS
+from quackalog.network.wire import NETWORK_ERRORS, Refused
 
 
 # What every part of the duck shares. Worker threads never touch Tk: they drop
@@ -24,6 +24,7 @@ class App:
     dialogue: object
     mailbox: Mailbox
     heard: queue.Queue = field(default_factory=queue.Queue)
+    hints: queue.Queue = field(default_factory=queue.Queue)
     replies: queue.Queue = field(default_factory=queue.Queue)
     greetings: queue.Queue = field(default_factory=queue.Queue)
     drafts: queue.Queue = field(default_factory=queue.Queue)
@@ -65,13 +66,22 @@ def ask_if_online(app, do, **details):
     return app.mailbox.ask(do, **details)
 
 
-# Network work leaves the UI thread; only a failure needs a bubble.
-def over_network(app, work, *details):
+# Does the work and returns what went wrong, in words for the person, or None.
+def problem_with(work, *details):
     try:
         work(*details)
+    except Refused as error:
+        return str(error)
     except NETWORK_ERRORS as error:
         print(f"Network failed: {error!r}", file=sys.stderr)
-        app.replies.put(NOT_CONNECTED)
+        return NOT_CONNECTED
+
+
+# Network work leaves the UI thread; only a failure needs a bubble.
+def over_network(app, work, *details):
+    problem = problem_with(work, *details)
+    if problem:
+        app.replies.put(problem)
 
 
 def close_and(app, work, *details):
@@ -82,6 +92,11 @@ def close_and(app, work, *details):
 # The greeting and mail wait while a bubble is open or the duck naps.
 def is_free(app):
     return not is_open(card(app)) and app.root.state() == "normal"
+
+
+# Nothing may replace the bubble while the person is talking or typing in it.
+def is_busy(app):
+    return bool(app.listening) or is_typing(app.dialogue)
 
 
 def take(inbox, handle):
