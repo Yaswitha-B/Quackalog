@@ -2,7 +2,16 @@
 name = "quackalog"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["pillow", "sounddevice", "faster-whisper", "strands-agents[ollama]", "websockets"]
+# Each range stays below the next version that may break the duck.
+dependencies = [
+    "faster-whisper>=1.2.1,<2",
+    "numpy>=2,<3",
+    "pillow>=13,<14",
+    "pydantic>=2.14,<3",
+    "sounddevice>=0.5.6,<0.6",
+    "strands-agents[ollama]>=1.70,<2",
+    "websockets>=17.4,<18",
+]
 
 [project.optional-dependencies]
 deploy = ["boto3"]
