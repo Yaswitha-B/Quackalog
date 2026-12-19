@@ -6,9 +6,9 @@ from quackalog.duck.mail import sentence
 from quackalog.git.changes import uncommitted_files
 from quackalog.journal.journal import now, recent_entries
 from quackalog.network.push_files import without_files
-from quackalog.store.db import person_rows_after, team_rows
-from quackalog.store.keys import DECISION, decision_key, id_after, message_key, message_prefix, person_key, repo_key
-from quackalog.team.tasks import tasks_for_me, unfinished
+from quackalog.store.db import team_rows
+from quackalog.store.keys import DECISION, decision_key, id_after, person_key, repo_key
+from quackalog.team.todos import describe_todo, unfinished_todos
 
 TEAM_NEWS = {"broadcast", "status"}
 NOTHING_NEW = "Nothing new from your team, and nothing left pending."
@@ -22,11 +22,9 @@ def brief(rows, to_line):
 
 
 # Chats and new tasks are left out: they wait in the mail with their own buttons.
-def team_news(mailbox, since):
-    prefix, after = message_prefix(mailbox.code), message_key(mailbox.code, since)
-    rows = person_rows_after(person_key(mailbox.user_id), prefix, after)
-    news = [row for row in rows if row["kind"] in TEAM_NEWS and row["from"] != mailbox.user_id]
-    return brief(news, lambda row: sentence(without_files(mailbox.with_names(row))))
+def team_news(mailbox):
+    news = [message for message in mailbox.unanswered() if message["kind"] in TEAM_NEWS]
+    return brief(news, lambda message: sentence(without_files(message)))
 
 
 def is_new_from_team(row, mailbox, since):
@@ -40,8 +38,7 @@ def team_decisions(mailbox, since):
 
 
 def my_tasks(mailbox):
-    rows = unfinished(tasks_for_me(mailbox.user_id, mailbox.code))
-    return brief(rows, lambda row: f"{row['title']} ({row['status']})")
+    return brief(unfinished_todos(mailbox.code), describe_todo)
 
 
 def my_last_note(mailbox):
@@ -49,8 +46,9 @@ def my_last_note(mailbox):
 
 
 def summary(mailbox, repo_root, since):
+    mailbox.wait_until_collected()
     sections = {
-        "Your team did": lambda: team_news(mailbox, since),
+        "Your team did": lambda: team_news(mailbox),
         "Your team decided": lambda: team_decisions(mailbox, since),
         "Your unfinished tasks": lambda: my_tasks(mailbox),
         "Files you haven't committed": lambda: brief(uncommitted_files(repo_root), str),

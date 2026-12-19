@@ -1,93 +1,113 @@
 import queue
 import sys
+import threading
 
 from botocore.exceptions import BotoCoreError, ClientError
 
+from quackalog.core.background import in_thread
 from quackalog.git.git_info import require_repo
 from quackalog.network.actions import status
+from quackalog.network.inbox import dismiss, keep, waiting
 from quackalog.network.link import Link
 from quackalog.network.push_files import with_warning
-from quackalog.store.db import person_rows, set_field
-from quackalog.store.keys import message_key, message_prefix, person_key, task_prefix
-from quackalog.team.tasks import all_tasks, tasks_for_me, unfinished
+from quackalog.store.db import delete, person_rows
+from quackalog.store.keys import message_prefix, person_key
 from quackalog.team.teams import member_names
+from quackalog.team.todos import SELF, add_todo, new_todo, set_todo_status, unfinished_todos
 
 AWS_ERRORS = (BotoCoreError, ClientError)
+ROW_ONLY = {"pk", "sk", "expires"}
+COLLECT_SECONDS = 8
 
 
-# Everything the duck window needs from the network. Messages land in `mail`,
-# live or (after being offline) from the unread rows read on every connect.
-# A message stays unread until it is answered, so a missed bubble comes back.
+def row_message(row):
+    return {field: value for field, value in row.items() if field not in ROW_ONLY}
+
+
+def sent_by(message):
+    return message["from"], message["time"]
+
+
+# Everything the duck window needs from the network. Messages come live, or from
+# my mailbox in the team's table if I was offline; each is saved on this laptop
+# first, then shown through `mail`, and forgotten once it is answered.
 class Mailbox:
     def __init__(self, user_id, code):
         self.user_id = user_id
         self.code = code
         self.mail = queue.Queue()
         self.seen = set()
-        self.link = Link(user_id, code, self.receive, self.load_unread)
+        self.collected = threading.Event()
+        self.link = Link(user_id, code, self.receive, self.collect)
 
     def start(self):
+        unanswered = waiting(self.code)
+        self.seen.update(map(sent_by, unanswered))
+        in_thread(self.show, unanswered)
         self.link.start()
 
     def people(self):
         return {**member_names(self.code), self.user_id: "me"}
 
+    def show(self, messages):
+        for message in messages:
+            self.mail.put(with_warning(message, require_repo()))
+
     def receive(self, message):
-        key = (message["from"], message["time"])
-        if key in self.seen:
+        if sent_by(message) in self.seen:
             return
-        self.seen.add(key)
-        if message["kind"] == "status" and message["from"] == self.user_id:
-            self.mark_read(message)
-        else:
-            self.mail.put(with_warning(self.with_names(message), require_repo()))
+        self.seen.add(sent_by(message))
+        named = {**message, "name": self.name_of(message["from"])}
+        if named["kind"] == "task":
+            add_todo(self.code, new_todo(named["text"], named["from"], named["name"], named["task_id"]))
+        keep(self.code, named)
+        self.show([named])
 
     # A failed lookup must not lose the message or stop the link's thread.
-    def with_names(self, message):
+    def name_of(self, user_id):
         try:
-            return {**message, "name": self.people()[message["from"]], "title": self.title_of(message)}
+            return self.people()[user_id]
         except (*AWS_ERRORS, KeyError) as error:
             print(f"Name lookup failed: {error!r}", file=sys.stderr)
-            return {**message, "name": "A teammate", "title": "a task"}
+            return "A teammate"
 
-    def title_of(self, message):
-        if message["kind"] != "status":
-            return message["text"]
-        titles = {row["sk"]: row["title"] for row in all_tasks(self.user_id, self.code)}
-        return titles[f"{task_prefix(self.code)}{message['task_id']}"]
-
-    def load_unread(self):
+    # Runs on every connect. A row is deleted only after it is saved here.
+    def collect(self):
         try:
-            rows = person_rows(person_key(self.user_id), message_prefix(self.code))
+            for row in person_rows(person_key(self.user_id), message_prefix(self.code)):
+                self.receive(row_message(row))
+                delete(row["pk"], row["sk"])
         except AWS_ERRORS as error:
-            print(f"Unread messages skipped: {error!r}", file=sys.stderr)
-            return
-        for row in rows:
-            if not row["read"]:
-                self.receive(row)
+            print(f"Mailbox not emptied: {error!r}", file=sys.stderr)
+        self.collected.set()
 
-    # Puts my unfinished tasks in the mail again and says how many there are.
+    # Gives up after a moment, so being offline doesn't hold up the duck.
+    def wait_until_collected(self):
+        self.collected.wait(COLLECT_SECONDS)
+
+    def unanswered(self):
+        return waiting(self.code)
+
+    # Puts my unfinished to-dos in the mail again and says how many there are.
     def load_tasks(self):
-        people = self.people()
-        rows = unfinished(tasks_for_me(self.user_id, self.code))
-        for row in rows:
-            task_id = row["sk"].removeprefix(task_prefix(self.code))
-            name = people.get(row["from"], "A teammate")
-            self.mail.put({"kind": "task", "text": row["title"], "task_id": task_id, "name": name})
-        return len(rows)
+        todos = unfinished_todos(self.code)
+        for todo in todos:
+            self.mail.put({"kind": "task", "text": todo["title"], "task_id": todo["id"],
+                           "from": todo["from"], "name": todo["name"]})
+        return len(todos)
 
-    # Tasks listed by load_tasks have no time: they are not message rows.
-    def mark_read(self, message):
-        if "time" not in message:
-            return
-        try:
-            set_field(person_key(self.user_id), message_key(self.code, message["time"]), "read", True)
-        except AWS_ERRORS as error:
-            print(f"Mark read failed: {error!r}", file=sys.stderr)
+    def dismiss(self, message):
+        dismiss(self.code, message)
 
     def send(self, action):
         self.link.send(action)
 
+    def add_own_task(self, title):
+        add_todo(self.code, new_todo(title))
+
+    # Sent first, so a task is never done here while its giver thinks it is open.
     def answer_task(self, message, new_status):
-        self.send(status(self.user_id, message["task_id"], new_status))
-        self.mark_read(message)
+        if message["from"] != SELF:
+            self.send(status(message["from"], message["task_id"], message["text"], new_status))
+        set_todo_status(self.code, message["task_id"], new_status)
+        self.dismiss(message)

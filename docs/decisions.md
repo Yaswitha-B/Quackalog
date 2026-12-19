@@ -29,14 +29,23 @@ Short answers, a short prompt, and the model stays loaded for 30 minutes after t
 **Why does the duck run Ollama on its own port?**
 So it doesn't clash with an Ollama you already run, for example in WSL. The duck starts it on port 11435 when needed.
 
-**What goes in the journal?**
+**Where do messages and to-dos live?**
+A message goes straight to a teammate's duck if it is online, and waits in DynamoDB only if it is not. To-dos, and messages you have not answered, are files on your laptop. See [db.md](db.md).
+
+**Where will the journal live? (agreed, not built yet)**
+On your laptop only, in the duck's folder: one raw file per day, plus a weekly summary. The summary runs when the duck starts, or with `duck summarize`.
+
+**When will the duck answer, and when only listen? (agreed in principle, not built yet)**
+You can ask the duck, with an auto or a manual mode. The details are still open.
+
+**What goes in the journal today?**
 Everything you tell the duck, saved to DynamoDB for this repo. Messages starting with "decided", "decision:", "we will" or "let's go with" are saved as decisions, which teammates can see.
 
 **What does the brain know when it answers?**
-Your project summary, the team and roles, the latest decisions, your unfinished tasks, the last day's commits and your last 5 notes. Each source is one function in `brain/context.py`, and one that fails is skipped.
+Your project summary, the team and roles, the latest decisions, your unfinished to-dos, the last day's commits and your last 5 notes. Each source is one function in `brain/context.py`, and one that fails is skipped.
 
 **What does welcome back show?**
-Since you last opened the duck in this repo: what teammates pushed, finished and decided. Then what you left: unfinished tasks, uncommitted files and your last note. It shows 3 lines per part (`WELCOME_ROWS`). The AI doesn't write it, so it is quick and can't make things up.
+Since you last opened the duck in this repo: what teammates pushed, finished and decided. Pushes and finished tasks come from the messages you have not answered yet. Then what you left: unfinished to-dos, uncommitted files and your last note. It shows 3 lines per part (`WELCOME_ROWS`). The AI doesn't write it, so it is quick and can't make things up.
 
 **When does welcome back start counting?**
 From the last time the duck opened, kept in `~/.quackalog/opened.json`. The first time in a repo there is nothing to compare with, so the duck just says hello.

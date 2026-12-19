@@ -9,9 +9,14 @@ from boto3.dynamodb.conditions import Key
 
 TEAM_INDEX = "team"
 CONNECTION_SECONDS = 2 * 60 * 60
-STATUSES = {"open", "done", "stuck", "rejected"}
+MAILBOX_SECONDS = 14 * 24 * 60 * 60
+STATUSES = {"open", "in progress", "done", "stuck", "rejected"}
 
 table = boto3.resource("dynamodb").Table(os.environ["TABLE"])
+
+
+def expires_in(seconds):
+    return int(time.time()) + seconds
 
 
 def now():
@@ -32,10 +37,6 @@ def person_key(user_id):
 
 def conn_key(connection_id):
     return f"CONN#{connection_id}"
-
-
-def task_key(code, task_id):
-    return f"TASK#{code}#{task_id}"
 
 
 def rows(condition, **options):
@@ -84,25 +85,44 @@ def management(endpoint):
 def push_one(client, row, data):
     try:
         client.post_to_connection(ConnectionId=id_after(row["sk"]), Data=data)
+        return True
     except client.exceptions.GoneException:
         delete(row)
+        return False
 
 
+# True if at least one of the person's ducks got it.
 def push(client, user_id, message):
     data = json.dumps(message).encode()
-    for row in person_rows(user_id, "CONN#"):
-        if row["code"] == message["code"]:
-            push_one(client, row, data)
+    connections = [row for row in person_rows(user_id, "CONN#") if row["code"] == message["code"]]
+    return any([push_one(client, row, data) for row in connections])
 
 
 def message(user_id, code, kind, text, **extra):
     return {"from": user_id, "code": code, "kind": kind, "text": text, "time": now(), **extra}
 
 
-# Saved first, so a duck that is offline finds it as unread later.
+# The duck deletes its mailbox rows when it collects them; `expires` is only a safety net.
+def put_in_mailbox(to, msg):
+    table.put_item(Item={
+        "pk": person_key(to),
+        "sk": f"MSG#{msg['code']}#{msg['time']}",
+        **msg,
+        "expires": expires_in(MAILBOX_SECONDS),
+    })
+
+
+# Straight to the duck if it is online; stored only if it is not.
 def deliver(client, to, msg):
-    table.put_item(Item={"pk": person_key(to), "sk": f"MSG#{msg['code']}#{msg['time']}", **msg, "read": False})
-    push(client, to, msg)
+    if not push(client, to, msg):
+        put_in_mailbox(to, msg)
+
+
+def deliver_to_member(client, to, msg):
+    if not is_member(to, msg["code"]):
+        return response(400)
+    deliver(client, to, msg)
+    return response(200)
 
 
 def connect(event, connection_id):
@@ -114,7 +134,7 @@ def connect(event, connection_id):
         "pk": person_key(user_id),
         "sk": conn_key(connection_id),
         "code": code,
-        "expires": int(time.time()) + CONNECTION_SECONDS,
+        "expires": expires_in(CONNECTION_SECONDS),
         "gsi_pk": conn_key(connection_id),
         "gsi_sk": person_key(user_id),
     })
@@ -128,53 +148,30 @@ def disconnect(connection_id):
 
 
 def give_task(client, user_id, code, body):
-    to, task_id, title = body["to"], body["task_id"], body["title"]
-    if not is_member(to, code):
+    return deliver_to_member(client, body["to"], message(user_id, code, "task", body["title"], task_id=body["task_id"]))
+
+
+def tell_status(client, user_id, code, body):
+    if body["status"] not in STATUSES:
         return response(400)
-    key = task_key(code, task_id)
-    table.put_item(Item={
-        "pk": person_key(to),
-        "sk": key,
-        "title": title,
-        "from": user_id,
-        "status": "open",
-        "gsi_pk": person_key(user_id),
-        "gsi_sk": key,
-    })
-    deliver(client, to, message(user_id, code, "task", title, task_id=task_id))
-    return response(200)
+    msg = message(user_id, code, "status", body["status"], task_id=body["task_id"], title=body["title"])
+    return deliver_to_member(client, body["to"], msg)
 
 
-def set_status(client, user_id, code, body):
-    assignee, task_id, status = body["assignee"], body["task_id"], body["status"]
-    row = get(person_key(assignee), task_key(code, task_id))
-    if status not in STATUSES or not row or user_id not in (assignee, row["from"]):
-        return response(403)
-    table.update_item(
-        Key={"pk": row["pk"], "sk": row["sk"]},
-        UpdateExpression="SET #status = :status",
-        ExpressionAttributeNames={"#status": "status"},
-        ExpressionAttributeValues={":status": status},
-    )
-    other = row["from"] if user_id == assignee else assignee
-    deliver(client, other, message(user_id, code, "status", status, task_id=task_id))
+def broadcast(client, user_id, code, text):
+    for member in members(code):
+        if member != user_id:
+            deliver(client, member, message(user_id, code, "broadcast", text))
     return response(200)
 
 
 def chat(client, user_id, code, body):
-    to = body["to"]
-    if to == "team":
-        receivers, kind = [m for m in members(code) if m != user_id], "broadcast"
-    elif is_member(to, code):
-        receivers, kind = [to], "chat"
-    else:
-        return response(400)
-    for receiver in receivers:
-        deliver(client, receiver, message(user_id, code, kind, body["text"]))
-    return response(200)
+    if body["to"] == "team":
+        return broadcast(client, user_id, code, body["text"])
+    return deliver_to_member(client, body["to"], message(user_id, code, "chat", body["text"]))
 
 
-ACTIONS = {"task": give_task, "status": set_status, "chat": chat}
+ACTIONS = {"task": give_task, "status": tell_status, "chat": chat}
 
 
 def handler(event, context):

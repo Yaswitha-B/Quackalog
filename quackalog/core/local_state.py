@@ -1,4 +1,6 @@
 import json
+import os
+import threading
 
 from quackalog.core.settings import LOCAL_DIR
 
@@ -8,21 +10,36 @@ REPOS_FILE = "repos.json"
 PUSHES_FILE = "pushes.json"
 OPENED_FILE = "opened.json"
 
+# The window, the network and the push watcher all save from their own threads.
+LOCK = threading.RLock()
+
 
 def read_json(name):
     path = LOCAL_DIR / name
     return json.loads(path.read_text()) if path.exists() else {}
 
 
+# Written beside the file, then swapped in, so a crash can't leave half a file.
 def write_json(name, data):
     LOCAL_DIR.mkdir(exist_ok=True)
-    (LOCAL_DIR / name).write_text(json.dumps(data, indent=2))
+    draft = LOCAL_DIR / f"{name}.new"
+    draft.write_text(json.dumps(data, indent=2))
+    os.replace(draft, LOCAL_DIR / name)
 
 
 def save_value(name, key, value):
-    data = read_json(name)
-    data[key] = value
-    write_json(name, data)
+    with LOCK:
+        write_json(name, {**read_json(name), key: value})
+
+
+def read_list(name):
+    with LOCK:
+        return list(read_json(name))
+
+
+def change_list(name, change):
+    with LOCK:
+        write_json(name, change(read_list(name)))
 
 
 def saved_push_time(repo_root):

@@ -7,8 +7,8 @@ def task(to, title):
     return {"action": "task", "to": to, "task_id": secrets.token_hex(4), "title": title}
 
 
-def status(assignee, task_id, new_status):
-    return {"action": "status", "assignee": assignee, "task_id": task_id, "status": new_status}
+def status(to, task_id, title, new_status):
+    return {"action": "status", "to": to, "task_id": task_id, "title": title, "status": new_status}
 
 
 def chat(to, text):

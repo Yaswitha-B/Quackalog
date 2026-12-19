@@ -10,8 +10,8 @@ from quackalog.git.github import recent_commits
 from quackalog.journal.journal import recent_entries
 from quackalog.store.db import newest, team_rows
 from quackalog.store.keys import DECISION, id_after, repo_key
-from quackalog.team.tasks import all_tasks, unfinished
 from quackalog.team.teams import member_names, members
+from quackalog.team.todos import describe_todo, unfinished_todos
 
 
 def clip(text):
@@ -31,13 +31,8 @@ def decision_lines(user_id, code, names):
     return [f"{names[id_after(row['pk'])]}: {clip(row['text'])}" for row in rows]
 
 
-def task_line(row, names):
-    giver, assignee = names[row["from"]], names[id_after(row["pk"])]
-    return f"{row['title']} ({row['status']}, from {giver} to {assignee})"
-
-
 def task_lines(user_id, code, names):
-    return [task_line(row, names) for row in unfinished(all_tasks(user_id, code))[:CONTEXT_ROWS]]
+    return [describe_todo(todo) for todo in unfinished_todos(code)[:CONTEXT_ROWS]]
 
 
 def commit_line(commit):
@@ -65,7 +60,7 @@ SOURCES = {
     "Project summary": summary_lines,
     "Team": team_lines,
     "Latest decisions, newest first": decision_lines,
-    "Unfinished tasks": task_lines,
+    "The developer's unfinished to-dos": task_lines,
     "Commits in the last day": commit_lines,
     "The developer's latest notes, oldest first": journal_lines,
 }

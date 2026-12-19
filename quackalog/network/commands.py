@@ -32,6 +32,9 @@ def to_person(mailbox, is_task, word, body):
     if len(found) != 1:
         return not_one_person(word, people)
     to, name = found[0], people[found[0]]
+    if is_task and to == mailbox.user_id:
+        mailbox.add_own_task(body)
+        return f"Added to your to-dos: {body}"
     mailbox.send(task(to, body) if is_task else chat(to, body))
     return f"Task given to {name}: {body}" if is_task else f"Sent to {name}."
 

@@ -28,6 +28,10 @@ def get(pk, sk):
     return call("get_item", Key={"pk": pk, "sk": sk}).get("Item")
 
 
+def delete(pk, sk):
+    call("delete_item", Key={"pk": pk, "sk": sk})
+
+
 def update(pk, sk, expression, field, value):
     call(
         "update_item",

@@ -23,16 +23,8 @@ def journal_prefix(code):
     return f"JOURNAL#{code}#"
 
 
-def task_prefix(code):
-    return f"TASK#{code}#"
-
-
 def message_prefix(code):
     return f"MSG#{code}#"
-
-
-def message_key(code, time):
-    return f"{message_prefix(code)}{time}"
 
 
 def summary_key(code):

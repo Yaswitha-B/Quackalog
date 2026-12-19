@@ -44,6 +44,7 @@ class App:
     replies: queue.Queue = field(default_factory=queue.Queue)
     greetings: queue.Queue = field(default_factory=queue.Queue)
     listening: object = None
+    greeted: bool = False
 
 
 def max_x(root):
@@ -132,7 +133,7 @@ def close_and(app, work, *details):
 
 
 def reply_to(app, message):
-    in_thread(app.mailbox.mark_read, message)
+    app.mailbox.dismiss(message)
     ask_for_text(app, f"Reply to {message['name']}",
                  lambda text: close_and(app, app.mailbox.send, chat(message["from"], text)))
 
@@ -142,7 +143,7 @@ def show_mail(app, message):
     buttons = mail_buttons(message,
                            on_status=lambda status: close_and(app, app.mailbox.answer_task, message, status),
                            on_reply=lambda: reply_to(app, message),
-                           on_ok=lambda: close_and(app, app.mailbox.mark_read, message))
+                           on_ok=lambda: close_and(app, app.mailbox.dismiss, message))
     show_choices(app.dialogue, sentence(message), buttons)
     present(app)
 
@@ -230,7 +231,12 @@ def take(inbox, handle):
         handle(inbox.get())
 
 
-# Mail waits while a bubble is open or the duck naps.
+def say_hello(app, text):
+    app.greeted = True
+    say(app, text)
+
+
+# The greeting and mail wait while a bubble is open or the duck naps.
 def is_free(app):
     return not is_open(card(app)) and app.root.state() == "normal"
 
@@ -239,8 +245,8 @@ def tick(app):
     take(app.heard, lambda text: on_heard(app, text))
     take(app.replies, lambda text: say(app, text))
     if is_free(app):
-        take(app.greetings, lambda text: say(app, text))
-    if is_free(app):
+        take(app.greetings, lambda text: say_hello(app, text))
+    if is_free(app) and app.greeted:
         take(app.mailbox.mail, lambda message: show_mail(app, message))
     app.duck.paused = app.duck.sitting or is_open(card(app))
     step(app.duck, max_x(app.root))

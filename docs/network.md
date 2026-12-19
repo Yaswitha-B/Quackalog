@@ -5,9 +5,8 @@ How ducks on one team give each other tasks and talk, live.
 ## Rules
 
 - Anyone can give a task to anyone on the team, including themselves. No leader special case.
-- A task is private: only the giver and the assignee see it.
-- The assignee or the giver can change its status: `open`, `done`, `stuck` or `rejected`.
-- When a task is marked done or rejected, the giver's duck is told (live, or at welcome back). Finer rules come later.
+- A task is private: only the giver's and the assignee's ducks see it.
+- The assignee changes its status: `in progress`, `done`, `stuck` or `rejected`. The giver's duck is told, live or when it is next online.
 - Anyone can message one teammate (direct) or the whole team (broadcast).
 
 ## Flow
@@ -15,13 +14,13 @@ How ducks on one team give each other tasks and talk, live.
 1. When `duck run` starts, the duck opens a WebSocket to API Gateway with its user id and team code.
 2. On `$connect`, the Lambda checks that the user is on that team, then saves the connection.
 3. A duck sends a `task`, `status` or `chat` action.
-4. The Lambda saves it in DynamoDB, finds who should hear about it, and pushes it to their open connections.
-5. Anyone offline loses nothing: the message waits as unread, and welcome back shows it.
+4. The Lambda finds the receiver's open connections and pushes it to them. It is not stored.
+5. If the receiver is offline, the Lambda puts it in their mailbox in DynamoDB. Their duck collects it on the next connect, then deletes that copy.
+6. The receiving duck saves it on the laptop first, then shows it. A task also becomes a to-do there.
 
 ```
-duck A --action--> API Gateway --> Lambda --> DynamoDB (save)
-                                     |
-duck B <--push---- API Gateway <-----+  (only if duck B is connected)
+duck A --action--> API Gateway --> Lambda --> duck B online?  yes: push it
+                                                              no:  DynamoDB mailbox, until duck B connects
 ```
 
 ## AWS pieces
@@ -33,7 +32,7 @@ All in `ap-southeast-2`, tagged `project=quackalog`.
 | WebSocket API | `quackalog-network` | Holds the live connections |
 | Lambda | `quackalog-network` | One function for all routes |
 | IAM role | `quackalog-network-role` | Lets the Lambda use the table, push to connections and write logs |
-| DynamoDB table | `quackalog-person` (existing) | Tasks, messages and connections |
+| DynamoDB table | `quackalog-person` (existing) | Team list, mailbox and connections |
 
 ## Routes
 
@@ -43,9 +42,11 @@ API Gateway picks the route from the message's `action`.
 |---|---|
 | `$connect` | Check membership, save a `CONN#` row |
 | `$disconnect` | Delete that `CONN#` row |
-| `task` | Save a `TASK#` row on the assignee, tell the assignee |
-| `status` | Update the `TASK#` row, tell the other person |
-| `chat` | Save a `MSG#` row for each receiver, push to each |
+| `task` | Deliver it to the assignee |
+| `status` | Deliver the new status to the giver |
+| `chat` | Deliver to one teammate, or to everyone but the sender |
+
+"Deliver" means: push it, or put it in the mailbox if nobody got it.
 
 The connect URL is `wss://<api>/prod?user=<userId>&code=<code>`.
 
@@ -55,19 +56,19 @@ The Lambda finds the sender and the team code from the connection, so a message 
 
 ```json
 {"action": "task", "to": "u-91bc", "task_id": "a1b2c3d4", "title": "Add join screen"}
-{"action": "status", "assignee": "u-91bc", "task_id": "a1b2c3d4", "status": "done"}
+{"action": "status", "to": "u-7f3a", "task_id": "a1b2c3d4", "title": "Add join screen", "status": "done"}
 {"action": "chat", "to": "u-91bc", "text": "Lunch?"}
 {"action": "chat", "to": "team", "text": "Pushed the join screen"}
 ```
 
 - `task_id` is 8 random hex characters made by the duck.
-- `to` can be your own user id, to give yourself a task.
+- A to-do for yourself is never sent: it goes straight into your own list.
 - `to: "team"` is a broadcast: everyone on the team but the sender.
-- A `status` is accepted only from the assignee or the giver.
+- The receiver must be on the team.
 
 ## What a duck gets pushed
 
-The same shape as its `MSG#` row:
+The same fields as a mailbox row:
 
 ```json
 {"from": "u-7f3a", "code": "F75F05", "kind": "task", "task_id": "a1b2c3d4", "text": "Add join screen", "time": "2026-12-18T14:35:00Z"}
@@ -95,22 +96,22 @@ Full table in [db.md](db.md).
 
 | Row | On whose `pk` | `sk` | Index (`gsi_pk` / `gsi_sk`) |
 |---|---|---|---|
-| Task | assignee | `TASK#<code>#<id>` | `PERSON#<giver>` / `TASK#<code>#<id>` |
-| Message | receiver | `MSG#<code>#<time>` | |
+| Mailbox message | receiver | `MSG#<code>#<time>` | |
 | Open connection | owner | `CONN#<connectionId>` | `CONN#<connectionId>` / `PERSON#<userId>` |
 
-- "Tasks given to me": query `pk`. "Tasks I gave": query the index on `PERSON#me`. Nobody else can find them.
 - Broadcast receivers: query the index on `REPO#<code>`, `MEMBER#`.
 - Pushing: query `pk = PERSON#<to>`, `sk begins_with CONN#`.
 - Finding the sender: query the index on `CONN#<connectionId>`.
-- `expires` is a TTL, 2 hours ahead (API Gateway's longest connection), so rows from crashed ducks delete themselves. This needs TTL turned on for the table.
+- `expires` is a TTL, 2 hours ahead (API Gateway's longest connection), so rows from crashed ducks delete themselves. On a mailbox row it is 14 days.
 - A push to a dead connection fails with `GoneException`; the Lambda deletes that row.
 
 ## On the duck's side
 
 - A background thread holds the socket and hands pushed messages to the dialogue box.
 - The `websockets` library pings every 20 seconds, because API Gateway drops a connection idle for 10 minutes. Pings are free.
-- When the socket closes (after 2 hours, or a network drop), it reconnects.
+- When the socket closes (after 2 hours, or a network drop), it reconnects and empties the mailbox.
+
+Known gap: if a laptop sleeps or loses its network, API Gateway can think the duck is still online for up to 10 minutes. A message sent then is lost, because it is not stored. Having the duck confirm each message would fix this.
 
 ## In the duck window
 
@@ -121,20 +122,22 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 | `@ravi Lunch?` | Message to Ravi |
 | `@team Pushed the join screen` | Broadcast |
 | `task @ravi Add join screen` | Gives Ravi a task |
-| `task @me Write the docs` | Gives yourself a task |
+| `task @me Write the docs` | Adds it to your own to-dos |
 
 - These go to the team, not to the brain or your journal. They are matched by plain rules, so the AI never decides who gets a message.
 - An incoming task shows Done, Later, Stuck and Reject. Later keeps it open. A message shows Reply and OK.
 - Right-click, then My tasks, shows your unfinished tasks again.
 - New mail waits while another bubble is open or the duck naps.
-- A message becomes read when you press a button on it. One you only closed comes back when the duck next starts.
+- A message is forgotten when you press a button on it. One you only closed comes back when the duck next starts.
 
 ## Where the code goes
 
 - `quackalog/network/link.py`: the duck's live connection. It talks only to the WebSocket, never to AWS directly.
 - `quackalog/network/actions.py`: builds the messages a duck sends.
 - `quackalog/network/commands.py`: turns `@name` and `task @name` into actions.
-- `quackalog/network/mailbox.py`: incoming messages, unread ones and your tasks, for the duck window. It reads the table through `store/`.
+- `quackalog/network/mailbox.py`: everything the duck window needs: live messages, the mailbox and your to-dos. It reads the table through `store/`.
+- `quackalog/network/inbox.py`: the messages you have not answered yet, on your laptop.
+- `quackalog/team/todos.py`: your to-dos, on your laptop.
 - `quackalog/duck/mail.py`: the words and buttons for each kind of message.
 - `quackalog/network/server/handler.py`: the Lambda. It uses boto3 inside AWS.
 - `quackalog/git/pushes.py`: finds your pushes and their commit titles in git's files.
@@ -159,4 +162,4 @@ On the Free plan, Lambda and DynamoDB stay inside their always-free amounts at t
 | Lambda | 1M requests free | free |
 | DynamoDB | 25 GB free | free |
 
-Total: under one cent a month. A broadcast to a team of n writes n - 1 rows, still free at team size.
+Total: under one cent a month. A broadcast to a team of n writes one row per offline teammate, still free at team size.
