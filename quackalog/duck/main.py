@@ -16,9 +16,11 @@ from quackalog.duck.sound import quack
 from quackalog.duck.sprites import load_animations
 from quackalog.duck.voice import start_listening, stop_listening
 from quackalog.duck.window import make_label, make_window, place, show, to_photos, work_area_bottom
+from quackalog.git.git_info import require_repo
 from quackalog.network.actions import chat
 from quackalog.network.commands import NOT_CONNECTED, SEND_ERRORS
 from quackalog.network.mailbox import Mailbox
+from quackalog.network.push_watch import watch_pushes
 from quackalog.team.whose import whose
 
 GREETING = f"Quack! I'm {DUCK_NAME}. Click me to talk, double-click to type, drag me anywhere, right-click for more."
@@ -251,6 +253,7 @@ def main():
     app = make_app()
     bind_controls(app)
     app.mailbox.start()
+    in_thread(watch_pushes, app.mailbox, require_repo())
     say(app, GREETING)
     tick(app)
     app.root.mainloop()

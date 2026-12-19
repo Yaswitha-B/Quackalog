@@ -5,6 +5,7 @@ from quackalog.core.settings import LOCAL_DIR
 # Kept in the home folder, not the repo, so nothing lands in teammates' git.
 USER_FILE = "user.json"
 REPOS_FILE = "repos.json"
+PUSHES_FILE = "pushes.json"
 
 
 def read_json(name):
@@ -21,6 +22,14 @@ def save_value(name, key, value):
     data = read_json(name)
     data[key] = value
     write_json(name, data)
+
+
+def saved_push_time(repo_root):
+    return read_json(PUSHES_FILE).get(str(repo_root))
+
+
+def save_push_time(repo_root, time):
+    save_value(PUSHES_FILE, str(repo_root), time)
 
 
 def saved_user_id():
