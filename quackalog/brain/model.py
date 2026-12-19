@@ -39,5 +39,7 @@ def warm_up():
         ollama_client().generate(OLLAMA_MODEL, keep_alive=OLLAMA_KEEP_ALIVE, options=OLLAMA_OPTIONS)
 
 
-def download_model():
-    ollama_client().pull(OLLAMA_MODEL)
+# Each step may have the bytes done and the bytes in all.
+def download_model(on_step):
+    for step in ollama_client().pull(OLLAMA_MODEL, stream=True):
+        on_step(step.completed or 0, step.total)
