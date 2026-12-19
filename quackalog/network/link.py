@@ -6,7 +6,7 @@ import time
 from websockets.exceptions import WebSocketException
 
 from quackalog.core.background import in_thread
-from quackalog.network.wire import REPLY_SECONDS, answer_in, open_socket, question
+from quackalog.network.wire import REPLY_SECONDS, answer_in, open_socket, packed, question
 
 RETRY_SECONDS = 5
 
@@ -56,7 +56,7 @@ class Link:
     def send(self, action):
         if not self.connected.is_set():
             raise ConnectionError("The duck is not connected to its team.")
-        self.socket.send(json.dumps(action))
+        self.socket.send(packed(action))
 
     # Waits a moment for the connection, because the duck asks for names as it starts.
     def ask(self, do, **details):

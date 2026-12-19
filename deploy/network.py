@@ -5,7 +5,8 @@ import time
 import zipfile
 from pathlib import Path
 
-from deploy.aws import session
+from deploy.aws import TAGS, session
+from deploy.table import ensure_table
 from quackalog.core.settings import AWS_REGION, TABLE
 
 NAME = "quackalog-network"
@@ -14,7 +15,6 @@ STAGE = "prod"
 ROUTES = ["$connect", "$disconnect", "task", "status", "chat", "ask"]
 # Requests a second, so a stranger can't run up the bill.
 LIMITS = {"ThrottlingRateLimit": 20, "ThrottlingBurstLimit": 40}
-TAGS = {"project": "quackalog"}
 LOGS_POLICY = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 SERVER_FILES = Path(__file__).parent.parent / "quackalog" / "network" / "server"
 TABLE_ACTIONS = ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"]
@@ -153,6 +153,7 @@ def ensure_ttl():
 
 
 def deploy():
+    ensure_table()
     api_id = ensure_api()
     ensure_role(api_id)
     ensure_function()

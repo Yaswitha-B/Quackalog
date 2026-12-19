@@ -178,7 +178,7 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - `quackalog/git/pushes.py`: finds your pushes and their commit titles in git's files.
 - `quackalog/network/push_watch.py`: tells the team about them.
 - `quackalog/network/push_files.py`: the file list in a push alert, and the warning made from it.
-- `deploy/network.py` (run with `python -m deploy.network`): creates or updates the role, Lambda and API, and prints the URL. Running it again changes nothing that already matches. `deploy/table.py` adds the table's index, once. Both use your own AWS login.
+- `deploy/network.py` (run with `python -m deploy.network`): creates or updates the table, role, Lambda and API, and prints the URL. Running it again changes nothing that already matches. `deploy/table.py` holds the table part. It uses your own AWS login.
 - The URL goes in `.env` as `DUCK_NETWORK_URL`. It is not in the code.
 
 ## Security, kept simple for the hackathon
@@ -186,7 +186,7 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - Each person gets a private token at sign-up. The table keeps only its hash, so a user id alone proves nothing.
 - Team codes are random, so nobody can work one out from the repo.
 - A duck can ask only for what its own team shares, never for a database query.
-- Every field a duck sends is checked for its type and length. The duck only connects to `wss://` addresses, so the token always travels encrypted.
+- Every field a duck sends is checked for its type and length. A message can be 30 KB as it is sent: about 30,000 English letters, or 5,000 Telugu or Hindi ones. The duck tells you if yours is too long. The duck only connects to `wss://` addresses, so the token always travels encrypted.
 - At most 20 requests a second, so a stranger can't run up the bill.
 - Anyone with the network address and a team code can join that team, so share the two only with teammates.
 

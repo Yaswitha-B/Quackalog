@@ -1,7 +1,7 @@
 import json
 
 import people
-from checks import TEXT_LENGTH, Refused, choice_in, list_in, number_in, text_in
+from checks import Refused, choice_in, list_in, long_text_in, number_in, text_in
 from rows import (delete, id_after, index_rows, is_member, member_rows, message_key, nickname, now, person_key, person_rows,
                   put, team_key)
 
@@ -50,7 +50,7 @@ def members(user_id, code, body):
 
 
 def share_decision(user_id, code, body):
-    text, time = text_in(body, "text", TEXT_LENGTH), now()
+    text, time = long_text_in(body, "text"), now()
     put(user_id, f"DECISION#{code}#{time}", text=text, gsi_pk=team_key(code), gsi_sk=f"DECISION#{time}")
 
 

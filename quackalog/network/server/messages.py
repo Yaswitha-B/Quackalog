@@ -3,7 +3,7 @@ from functools import cache
 
 import boto3
 
-from checks import TEXT_LENGTH, choice_in, text_in
+from checks import choice_in, long_text_in, text_in
 from rows import delete, id_after, is_member, member_rows, message_key, nickname, now, person_rows, put
 
 CHAT_KINDS = {"chat", "broadcast", "alert", "push"}
@@ -56,13 +56,13 @@ def deliver_to_member(client, to, msg):
 
 
 def give_task(client, user_id, code, body):
-    msg = message(user_id, code, "task", text_in(body, "title", TEXT_LENGTH), task_id=text_in(body, "task_id"))
+    msg = message(user_id, code, "task", long_text_in(body, "title"), task_id=text_in(body, "task_id"))
     return deliver_to_member(client, text_in(body, "to"), msg)
 
 
 def tell_status(client, user_id, code, body):
     msg = message(user_id, code, "status", choice_in(body, "status", STATUSES), task_id=text_in(body, "task_id"),
-                  title=text_in(body, "title", TEXT_LENGTH))
+                  title=long_text_in(body, "title"))
     return deliver_to_member(client, text_in(body, "to"), msg)
 
 
@@ -76,5 +76,5 @@ def broadcast(client, msg):
 
 def chat(client, user_id, code, body):
     to = text_in(body, "to")
-    msg = message(user_id, code, choice_in(body, "kind", CHAT_KINDS), text_in(body, "text", TEXT_LENGTH), to=to)
+    msg = message(user_id, code, choice_in(body, "kind", CHAT_KINDS), long_text_in(body, "text"), to=to)
     return broadcast(client, msg) if to == "team" else deliver_to_member(client, to, msg)

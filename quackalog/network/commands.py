@@ -1,7 +1,7 @@
 import re
 
 from quackalog.network.actions import TEAM, broadcast, chat
-from quackalog.network.wire import NETWORK_ERRORS
+from quackalog.network.wire import NETWORK_ERRORS, Refused
 from quackalog.team.teams import handle
 
 # "@ravi lunch?", "@ravi task Add join screen", "@team task Pull main" or "@team alert We need this by 5"
@@ -54,6 +54,8 @@ def run_command(mailbox, text):
     word, kind = word.lower().rstrip(",:"), kind and kind.lower()
     try:
         return to_team(mailbox, kind, body) if word == TEAM else to_person(mailbox, kind, word, body)
+    except Refused as error:
+        return str(error)
     except NETWORK_ERRORS as error:
         print(f"Send failed: {error!r}")
         return NOT_CONNECTED

@@ -1,5 +1,7 @@
+import json
+
 NAME_LENGTH = 100
-TEXT_LENGTH = 30_000
+TEXT_BYTES = 30_000
 
 
 # The duck asked for something it can't have. The text is for the person to read.
@@ -8,11 +10,20 @@ class Refused(Exception):
 
 
 # Every field comes from outside, so each is checked before it is used.
-def text_in(body, field, most=NAME_LENGTH):
+def text_in(body, field, size=len, most=NAME_LENGTH):
     value = body.get(field)
-    if not isinstance(value, str) or not 0 < len(value) <= most:
+    if not isinstance(value, str) or not 0 < size(value) <= most:
         raise Refused(f"The {field.replace('_', ' ')} is missing or too long.")
     return value
+
+
+# Measured as it is sent: one Telugu or Hindi letter takes 6 bytes there.
+def sent_bytes(value):
+    return len(json.dumps(value))
+
+
+def long_text_in(body, field):
+    return text_in(body, field, sent_bytes, TEXT_BYTES)
 
 
 def choice_in(body, field, choices):
