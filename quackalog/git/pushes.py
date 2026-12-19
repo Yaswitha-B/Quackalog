@@ -1,8 +1,11 @@
 import zlib
 from dataclasses import dataclass
 
+from quackalog.git.changes import git_list
+
 REMOTE_LOGS = ".git/logs/refs/remotes/origin"
 PUSHED = "update by push"
+NO_COMMIT = "0" * 40
 SHOWN_COMMITS = 3
 TITLE_LENGTH = 80
 
@@ -62,14 +65,24 @@ def titles_until(repo_root, sha, stops):
     return titles, sha in stops
 
 
-# A new or force-pushed branch never reaches its old commit, so there
-# everything already on origin counts as old.
+# Everything on origin before this push. A new or force-pushed branch never reaches
+# its own old commit, so this is what tells its new commits from old ones.
+def known_commits(push, moves):
+    earlier = {sha for move in moves if move.time < push.time for sha in (move.old, move.new)}
+    return (earlier | {push.old}) - {NO_COMMIT}
+
+
 def pushed_titles(repo_root, push, moves):
     titles, reached = titles_until(repo_root, push.new, {push.old})
     if reached:
         return titles
-    on_origin = {sha for move in moves if move != push for sha in (move.old, move.new)}
-    return titles_until(repo_root, push.new, on_origin)[0]
+    return titles_until(repo_root, push.new, known_commits(push, moves))[0]
+
+
+# Unlike the titles, this needs git.
+def pushed_files(repo_root, push, moves):
+    known = known_commits(push, moves)
+    return sorted(set(git_list(repo_root, "log", "--format=", "--name-only", "-z", push.new, "--not", *known)))
 
 
 def describe_push(branch, titles):

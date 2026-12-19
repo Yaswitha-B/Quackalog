@@ -82,6 +82,8 @@ Your duck tells the other ducks when you push. No GitHub webhook and no token.
 1. Every 5 seconds the duck reads git's own log of `origin`, in `.git/logs/refs/remotes/origin`. Git marks your pushes there as "update by push"; fetches look different.
 2. It reads the new commits' titles from `.git/objects`, so git itself need not be installed on Windows.
 3. It sends a normal broadcast: "Asha to the team: I pushed 2 commits to join-screen:" and the last 3 titles.
+4. The names of the changed files go at the end of that text, up to 200. This step needs git, on Windows or in WSL.
+5. The duck that gets it hides the list, and warns if you have uncommitted or unpushed changes in any of those files: "Careful, you're working on this too: src/app.py".
 
 - A push made while the duck is off or offline is told when it reconnects. The last push told is kept in `~/.quackalog/pushes.json`.
 - Only pushes from a laptop running the duck are seen. A merge on github.com or a teammate without a duck is not.
@@ -137,6 +139,7 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - `quackalog/network/server/handler.py`: the Lambda. It uses boto3 inside AWS.
 - `quackalog/git/pushes.py`: finds your pushes and their commit titles in git's files.
 - `quackalog/network/push_watch.py`: tells the team about them.
+- `quackalog/network/push_files.py`: the file list in a push alert, and the warning made from it.
 - `deploy/network.py` (run with `python -m deploy.network`): creates or updates the role, Lambda and API, and prints the URL. Running it again changes nothing that already matches.
 - The URL goes in `quackalog/core/settings.py` as `NETWORK_URL`, so every teammate's duck gets it from the repo.
 

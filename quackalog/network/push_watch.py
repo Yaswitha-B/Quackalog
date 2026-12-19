@@ -3,9 +3,10 @@ import time
 import zlib
 
 from quackalog.core.local_state import save_push_time, saved_push_time
-from quackalog.git.pushes import describe_push, origin_moves, pushed_titles, pushes_after
+from quackalog.git.pushes import describe_push, origin_moves, pushed_files, pushed_titles, pushes_after
 from quackalog.network.actions import broadcast
 from quackalog.network.commands import SEND_ERRORS
+from quackalog.network.push_files import with_files
 
 CHECK_SECONDS = 5
 READ_ERRORS = (OSError, ValueError, IndexError, zlib.error)
@@ -15,7 +16,8 @@ READ_ERRORS = (OSError, ValueError, IndexError, zlib.error)
 def tell_pushes(mailbox, repo_root):
     moves = origin_moves(repo_root)
     for push in pushes_after(moves, saved_push_time(repo_root)):
-        mailbox.send(broadcast(describe_push(push.branch, pushed_titles(repo_root, push, moves))))
+        text = describe_push(push.branch, pushed_titles(repo_root, push, moves))
+        mailbox.send(broadcast(with_files(text, pushed_files(repo_root, push, moves))))
         save_push_time(repo_root, push.time)
 
 

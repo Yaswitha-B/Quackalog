@@ -3,8 +3,10 @@ import sys
 
 from botocore.exceptions import BotoCoreError, ClientError
 
+from quackalog.git.git_info import require_repo
 from quackalog.network.actions import status
 from quackalog.network.link import Link
+from quackalog.network.push_files import with_warning
 from quackalog.store.db import person_rows, set_field
 from quackalog.store.keys import message_key, message_prefix, person_key, task_prefix
 from quackalog.team.tasks import all_tasks, tasks_for_me, unfinished
@@ -38,7 +40,7 @@ class Mailbox:
         if message["kind"] == "status" and message["from"] == self.user_id:
             self.mark_read(message)
         else:
-            self.mail.put(self.with_names(message))
+            self.mail.put(with_warning(self.with_names(message), require_repo()))
 
     # A failed lookup must not lose the message or stop the link's thread.
     def with_names(self, message):

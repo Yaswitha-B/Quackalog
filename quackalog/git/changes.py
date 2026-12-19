@@ -16,3 +16,12 @@ def git_list(repo_root, *arguments):
 # Each item is "XY name": two status letters, a space, then the file.
 def uncommitted_files(repo_root):
     return [item[3:] for item in git_list(repo_root, "status", "--porcelain", "--no-renames", "-uall", "-z")]
+
+
+# Empty when the branch was never pushed.
+def unpushed_files(repo_root):
+    return git_list(repo_root, "diff", "--name-only", "-z", "@{upstream}...HEAD")
+
+
+def files_in_progress(repo_root):
+    return {*uncommitted_files(repo_root), *unpushed_files(repo_root)}
