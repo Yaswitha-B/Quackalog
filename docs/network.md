@@ -73,20 +73,19 @@ The same shape as its `MSG#` row:
 {"from": "u-7f3a", "code": "F75F05", "kind": "task", "task_id": "a1b2c3d4", "text": "Add join screen", "time": "2026-12-18T14:35:00Z"}
 ```
 
-`kind` is `chat`, `broadcast`, `task`, `status` or `push`.
+`kind` is `chat`, `broadcast`, `task` or `status`.
 
-## GitHub push alerts
+## Push alerts
 
-1. A teammate pushes any branch. GitHub sends the push to the Lambda's public address (a Function URL).
-2. The Lambda checks GitHub's signature, made with a secret only GitHub and the Lambda know. Anything else is refused.
-3. Every other member's duck shows who pushed, the branch and the last 3 commit titles. Ducks that are offline get it later, like any message.
+Your duck tells the other ducks when you push. No GitHub webhook and no token.
 
-- Nothing is fetched from GitHub, so nobody needs a GitHub token.
-- The pusher is found by git email on their profile. If there is no match, the alert uses their GitHub name and goes to the whole team.
-- Tags, deleted branches and pushes without commits are skipped.
-- The deploy script makes the secret once and keeps it in `~/.quackalog/webhook.json`, never in the repo.
+1. Every 5 seconds the duck reads git's own log of `origin`, in `.git/logs/refs/remotes/origin`. Git marks your pushes there as "update by push"; fetches look different.
+2. It reads the new commits' titles from `.git/objects`, so git itself need not be installed on Windows.
+3. It sends a normal broadcast: "Asha to the team: I pushed 2 commits to join-screen:" and the last 3 titles.
 
-In GitHub: Settings, Webhooks, Add webhook. Paste the address the deploy script prints, choose `application/json`, paste the secret, keep "Just the push event".
+- A push made while the duck is off or offline is told when it reconnects. The last push told is kept in `~/.quackalog/pushes.json`.
+- Only pushes from a laptop running the duck are seen. A merge on github.com or a teammate without a duck is not.
+- Tags and deleted branches are skipped.
 
 ## DynamoDB items
 
@@ -136,7 +135,8 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - `quackalog/network/mailbox.py`: incoming messages, unread ones and your tasks, for the duck window. It reads the table through `store/`.
 - `quackalog/duck/mail.py`: the words and buttons for each kind of message.
 - `quackalog/network/server/handler.py`: the Lambda. It uses boto3 inside AWS.
-- `quackalog/network/server/webhook.py`: checks GitHub's signature and words the push alert. It goes into the same Lambda.
+- `quackalog/git/pushes.py`: finds your pushes and their commit titles in git's files.
+- `quackalog/network/push_watch.py`: tells the team about them.
 - `deploy/network.py` (run with `python -m deploy.network`): creates or updates the role, Lambda and API, and prints the URL. Running it again changes nothing that already matches.
 - The URL goes in `quackalog/core/settings.py` as `NETWORK_URL`, so every teammate's duck gets it from the repo.
 

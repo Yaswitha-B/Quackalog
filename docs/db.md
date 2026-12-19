@@ -65,7 +65,7 @@ One DynamoDB table, `quackalog-person`, with one index, `team`.
 - `pk` is always `PERSON#<userId>`.
 - `code` is the repo's 6-character team code.
 - `time` is an ISO-8601 UTC timestamp, so rows sort by time.
-- `from` holds a user id, or a GitHub name for a push by someone not on the team.
+- `from` always holds a user id.
 
 | Row | `sk` | Fields | `gsi_pk` / `gsi_sk` |
 |---|---|---|---|
@@ -75,7 +75,7 @@ One DynamoDB table, `quackalog-person`, with one index, `team`.
 | Project summary | `SUMMARY#<code>` | text, upto (`sk` of the last journal row covered) | |
 | To-do | `TODO#<code>#<id>` | text, done | |
 | Task given to me | `TASK#<code>#<id>` | title, from, status (open, done, stuck or rejected) | `PERSON#<from>` / `TASK#<code>#<id>` |
-| Duck message | `MSG#<code>#<time>` | from, kind (chat, broadcast, task, status or push), text, task_id, pusher (push only), read | |
+| Duck message | `MSG#<code>#<time>` | from, kind (chat, broadcast, task or status), text, task_id, read | |
 | Reminder | `REMIND#<time>` | text, code | |
 | Open connection | `CONN#<connectionId>` | code, expires (TTL) | `CONN#<connectionId>` / `PERSON#<userId>` |
 

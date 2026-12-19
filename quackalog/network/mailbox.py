@@ -43,7 +43,7 @@ class Mailbox:
     # A failed lookup must not lose the message or stop the link's thread.
     def with_names(self, message):
         try:
-            return {**message, "name": self.people().get(message["from"], "A teammate"), "title": self.title_of(message)}
+            return {**message, "name": self.people()[message["from"]], "title": self.title_of(message)}
         except (*AWS_ERRORS, KeyError) as error:
             print(f"Name lookup failed: {error!r}", file=sys.stderr)
             return {**message, "name": "A teammate", "title": "a task"}

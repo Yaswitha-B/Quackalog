@@ -7,8 +7,6 @@ from functools import cache
 import boto3
 from boto3.dynamodb.conditions import Key
 
-from webhook import describe, is_news, is_signed, pusher_emails, raw_body
-
 TEAM_INDEX = "team"
 CONNECTION_SECONDS = 2 * 60 * 60
 STATUSES = {"open", "done", "stuck", "rejected"}
@@ -176,42 +174,11 @@ def chat(client, user_id, code, body):
     return response(200)
 
 
-def find_pusher(user_ids, emails):
-    for user_id in user_ids:
-        profile = get(person_key(user_id), "PROFILE") or {}
-        if emails & {email.lower() for email in profile.get("emails", [])}:
-            return user_id, profile["nickname"]
-    return None
-
-
-# A pusher we don't know goes by their GitHub name, and the whole team is told.
-def tell_team(code, push):
-    team = members(code)
-    login = push["pusher"]["name"]
-    user_id, name = find_pusher(team, pusher_emails(push)) or (login, login)
-    client = management(os.environ["PUSH_ENDPOINT"])
-    for receiver in team:
-        if receiver != user_id:
-            deliver(client, receiver, message(user_id, code, "push", describe(push), pusher=name))
-
-
-def github(event):
-    body, headers = raw_body(event), event["headers"]
-    if not is_signed(body, headers.get("x-hub-signature-256", ""), os.environ.get("WEBHOOK_SECRET", "")):
-        return response(401)
-    push = json.loads(body)
-    if headers.get("x-github-event") == "push" and is_news(push):
-        tell_team(event["queryStringParameters"]["code"], push)
-    return response(200)
-
-
 ACTIONS = {"task": give_task, "status": set_status, "chat": chat}
 
 
 def handler(event, context):
     request = event["requestContext"]
-    if "http" in request:
-        return github(event)
     route, connection_id = request["routeKey"], request["connectionId"]
     if route == "$connect":
         return connect(event, connection_id)
