@@ -10,6 +10,7 @@ from quackalog.duck.dialogue import make_dialogue
 from quackalog.duck.inbox import jump, show_next, start_alert
 from quackalog.duck.mention import MentionList
 from quackalog.duck.motion import Duck, frame_index, step
+from quackalog.duck.solo_mailbox import SoloMailbox
 from quackalog.duck.sprites import load_animations
 from quackalog.duck.talk import listen_bubble, load_names, on_heard
 from quackalog.duck.welcome import welcome_back
@@ -17,6 +18,7 @@ from quackalog.duck.window import duck_area, make_label, make_window, place, sho
 from quackalog.git.git_info import require_repo
 from quackalog.network.mailbox import Mailbox
 from quackalog.network.push_watch import watch_pushes
+from quackalog.team.solo import is_solo
 from quackalog.team.whose import whose
 
 GREETING = "Quack! I'm {duck}. Click me to talk, double-click to type, drag me anywhere, right-click for more."
@@ -83,9 +85,14 @@ def make_duck():
     return Duck(x=(area.left + area.right - DUCK_SIZE) // 2, y=area.bottom - DUCK_SIZE)
 
 
+def make_mailbox():
+    user_id, code = whose()
+    return (SoloMailbox if is_solo(code) else Mailbox)(user_id, code, saved_token())
+
+
 def make_app():
     root = make_window()
-    app = App(root, make_label(root), to_photos(load_animations()), make_duck(), None, Mailbox(*whose(), saved_token()))
+    app = App(root, make_label(root), to_photos(load_animations()), make_duck(), None, make_mailbox())
     app.dialogue = make_dialogue(root, lambda: on_escape(app))
     MentionList(app.dialogue.entry, lambda: app.names)
     return app

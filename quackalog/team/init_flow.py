@@ -1,11 +1,12 @@
 from quackalog.team.ask import ask, choose
 from quackalog.git.git_info import git_user, github_owner, load_git_config, require_repo
-from quackalog.core.local_state import save_repo_code, saved_repo_code
+from quackalog.core.local_state import save_repo_code, saved_duck_name, saved_repo_code
 from quackalog.core.settings import network_url, save_setting, use_setting
 from quackalog.network.wire import NETWORK_ERRORS, open_socket
-from quackalog.team.duck_name import ensure_duck_name
+from quackalog.team.duck_name import ensure_duck_name, share_duck_name
 from quackalog.team.online import online_or_exit
 from quackalog.team.profile import sign_in
+from quackalog.team.solo import bring_notes, is_solo, new_solo_code
 from quackalog.team.teams import create_team, join_team
 
 
@@ -14,14 +15,16 @@ def who_am_i(config):
     return name or ask("Your name"), email or ask("Your git email")
 
 
-def pick_role():
-    if choose("Individual or team?", ["individual", "team"]) == "individual":
-        return "solo"
-    return "leader" if choose("Create or join?", ["create", "join"]) == "create" else "member"
+def works_alone():
+    return choose("Do you work alone or in a team?", ["alone", "team"]) == "alone"
 
 
-def get_code(role, email):
-    return join_team(email) if role == "member" else create_team(role, email)
+def get_code(email):
+    if choose("Create a new team or join one?", ["create", "join"]) == "join":
+        return join_team(email)
+    code = create_team("leader", email)
+    print(f"Your team code is {code}. Teammates need it and the network address to join: {network_url()}")
+    return code
 
 
 def answers():
@@ -49,20 +52,32 @@ def ensure_network():
         ask_network()
 
 
-def set_up(root):
+def set_up_alone(old_code):
+    return old_code or new_solo_code()
+
+
+def set_up_team(root, old_code):
     ensure_network()
-    if saved_repo_code(root):
-        ensure_duck_name()
-        print(f"Already set up here. Team code: {saved_repo_code(root)}")
-        return
     config = load_git_config(root)
     name, email = who_am_i(config)
     sign_in(name, email, github_owner(config) or name)
+    share_duck_name(saved_duck_name())
+    code = get_code(email)
+    if old_code:
+        bring_notes(old_code, code)
+    return code
+
+
+# Someone who started alone can run this again to make or join a team.
+def set_up(root):
     ensure_duck_name()
-    role = pick_role()
-    code = get_code(role, email)
-    save_repo_code(root, code)
-    print(f"Done. You are {role} of team {code}.")
+    old_code = saved_repo_code(root)
+    if old_code and not is_solo(old_code):
+        ensure_network()
+        print(f"Already set up here. Team code: {old_code}")
+        return
+    save_repo_code(root, set_up_alone(old_code) if works_alone() else set_up_team(root, old_code))
+    print("All set. Start your duck with: duck run")
 
 
 def run_init():

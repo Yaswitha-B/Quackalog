@@ -14,7 +14,7 @@ CODE = "TESTCODE"
 def use_empty_home(test):
     folder = tempfile.TemporaryDirectory()
     test.addCleanup(folder.cleanup)
-    for module in ("core.local_state", "core.background", "journal.files"):
+    for module in ("core.local_state", "core.background", "journal.files", "team.solo"):
         patcher = patch(f"quackalog.{module}.LOCAL_DIR", Path(folder.name))
         patcher.start()
         test.addCleanup(patcher.stop)
