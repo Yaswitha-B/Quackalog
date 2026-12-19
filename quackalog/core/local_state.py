@@ -2,7 +2,7 @@ import json
 import os
 import threading
 
-from quackalog.core.settings import LOCAL_DIR
+from quackalog.core.settings import DEFAULT_DUCK_NAME, LOCAL_DIR
 
 # Kept in the home folder, not the repo, so nothing lands in teammates' git.
 USER_FILE = "user.json"
@@ -68,6 +68,10 @@ def save_user_id(user_id):
 
 def saved_duck_name():
     return read_json(USER_FILE).get("duck_name")
+
+
+def duck_name_or_default():
+    return saved_duck_name() or DEFAULT_DUCK_NAME
 
 
 def save_duck_name(duck_name):

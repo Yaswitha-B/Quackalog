@@ -19,7 +19,7 @@ def clip(text):
 
 
 def summary_lines(user_id, code, names):
-    return [saved_summary(user_id, code).get("text", "")]
+    return [saved_summary(code).get("text", "")]
 
 
 def team_lines(user_id, code, names):
@@ -53,7 +53,7 @@ def commit_lines(user_id, code, names):
 
 
 def journal_lines(user_id, code, names):
-    return [clip(row["text"]) for row in recent_entries(user_id, code)]
+    return [clip(row["text"]) for row in recent_entries(code)]
 
 
 SOURCES = {

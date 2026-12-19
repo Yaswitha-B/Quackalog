@@ -19,13 +19,13 @@ Later, if time allows: voice, think mode, flowcharts.
 ## Tech stack
 - **App:** Python CLI, Textual for the duck and the dialogue box.
 - **Brain:** Amazon Bedrock.
-- **Memory and network:** DynamoDB (journal, decisions, tasks, reminders, duckling messages).
+- **Memory and network:** local files for the journal; DynamoDB (decisions, tasks, reminders, duckling messages).
 - **Logic:** AWS Lambda.
 - **GitHub:** API polling first; a webhook into Lambda if time allows.
 
 ## Structure
 One package, `quackalog/`, with one folder per job:
-- `cli/`: the `duck` commands (`init`, `run`, `stop`, `rename`, `commits`, `setup-brain`, `help`, `add-team-index`).
+- `cli/`: the `duck` commands (`init`, `run`, `stop`, `rename`, `commits`, `setup-brain`, `journal`, `help`, `add-team-index`).
 - `team/`: sign-in, profile, team create and join, terminal questions.
 - `store/`: DynamoDB keys, reads and writes, table setup. Only this folder touches AWS.
 - `git/`: git config and the GitHub API.

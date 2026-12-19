@@ -38,14 +38,20 @@ A message that can't wait: the duck jumps and quacks until you answer it. You se
 **How do the logs know what is new?**
 Every message is saved once, with a seen mark. Pressing a button on its bubble, or opening its log with `duck log`, makes it seen. Welcome back counts the unseen ones.
 
-**Where will the journal live? (agreed, not built yet)**
-On your laptop only, in the duck's folder: one raw file per day, plus a weekly summary. The summary runs when the duck starts, or with `duck summarize`.
+**Where does the journal live?**
+On your laptop only, in the duck's folder: one raw file per day for each team code, so projects don't mix. See [db.md](db.md). The weekly summary is made by `duck summarize`.
+
+**What does `duck journal` show?**
+Today so far, rewritten by the duck and linked to your last 3 journaled days. `duck journal 2026-12-18` shows that day, and `-r` shows the raw notes. A past day is written once and kept, since it can't change; today is written fresh each time.
+
+**How is the refined journal kept honest?**
+The small model likes to make things up, so it runs at temperature 0 and is shown two example entries. It can still get a detail wrong, so the raw notes are never changed.
 
 **When will the duck answer, and when only listen? (agreed in principle, not built yet)**
 You can ask the duck, with an auto or a manual mode. The details are still open.
 
 **What goes in the journal today?**
-Everything you tell the duck, saved to DynamoDB for this repo. Messages starting with "decided", "decision:", "we will" or "let's go with" are saved as decisions, which teammates can see.
+Everything you tell the duck, as you said it. Messages starting with "decided", "decision:", "we will" or "let's go with" are also copied to DynamoDB as decisions, so teammates can see them.
 
 **What does the brain know when it answers?**
 Your project summary, the team and roles, the latest decisions, your unfinished to-dos, the last day's commits and your last 5 notes. Each source is one function in `brain/context.py`, and one that fails is skipped.

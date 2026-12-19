@@ -5,8 +5,7 @@ from quackalog.brain.agent import ask
 from quackalog.brain.context import build_context
 from quackalog.brain.model import warm_up
 from quackalog.brain.summary import refresh_summary
-from quackalog.core.local_state import saved_duck_name
-from quackalog.core.settings import DEFAULT_DUCK_NAME
+from quackalog.core.local_state import duck_name_or_default
 from quackalog.journal.journal import add_entry
 from quackalog.team.whose import whose
 
@@ -35,9 +34,9 @@ def respond(text):
     context = build_context(user_id, code)
     add_entry(user_id, code, text)
     try:
-        answer = ask(saved_duck_name() or DEFAULT_DUCK_NAME, context, text)
+        answer = ask(duck_name_or_default(), context, text)
     except Exception as error:  # the duck should never crash because the model is down
         print(f"Brain failed: {error!r}", file=sys.stderr)
         return f"Quack, {explain(error)} {NOTE_SAVED}"
-    threading.Thread(target=refresh_summary, args=(user_id, code), daemon=True).start()
+    threading.Thread(target=refresh_summary, args=(code,), daemon=True).start()
     return answer

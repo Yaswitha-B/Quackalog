@@ -26,5 +26,10 @@ CONTEXT_LINE_LENGTH = 160
 SUMMARY_EVERY = 10
 COMMITS_REFRESH_SECONDS = 300
 
+# The refined journal: how long an entry can be, and how much of earlier days it reads.
+JOURNAL_TOKENS = 700
+EARLIER_DAYS = 3
+EARLIER_DAY_LENGTH = 1200
+
 # Lines per section when the duck welcomes you back, so the bubble fits on screen.
 WELCOME_ROWS = 3

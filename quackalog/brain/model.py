@@ -7,16 +7,16 @@ from quackalog.store.db import session
 OLLAMA_OPTIONS = {"num_ctx": OLLAMA_CONTEXT}
 
 
-def ollama_model(**options):
+def ollama_model(max_tokens=MAX_REPLY_TOKENS, **options):
     from strands.models.ollama import OllamaModel
     ensure_server()
-    return OllamaModel(OLLAMA_HOST, model_id=OLLAMA_MODEL, max_tokens=MAX_REPLY_TOKENS,
+    return OllamaModel(OLLAMA_HOST, model_id=OLLAMA_MODEL, max_tokens=max_tokens,
                        keep_alive=OLLAMA_KEEP_ALIVE, options=OLLAMA_OPTIONS, **options)
 
 
-def bedrock_model(**options):
+def bedrock_model(max_tokens=MAX_REPLY_TOKENS, **options):
     from strands.models import BedrockModel
-    return BedrockModel(boto_session=session(), model_id=BEDROCK_MODEL, max_tokens=MAX_REPLY_TOKENS, **options)
+    return BedrockModel(boto_session=session(), model_id=BEDROCK_MODEL, max_tokens=max_tokens, **options)
 
 
 # Switch with BRAIN in core/settings.py; the rest of the app doesn't change.

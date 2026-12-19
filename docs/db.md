@@ -1,4 +1,4 @@
-﻿# Database design
+# Database design
 
 DynamoDB holds only what teammates must share: the team list, and a mailbox for messages to someone who is offline. Everything that is only yours stays on your laptop.
 
@@ -51,7 +51,7 @@ The index finds a repo's members (`MEMBER#`) and the person behind a connection 
 Anyone on the team, to anyone, including themselves. There is no leader special case.
 
 **Where will the journal live?**
-On the laptop only, as raw daily files with a weekly summary. This is agreed but not built yet: today's notes and summary are still in DynamoDB (see "Until the journal moves").
+On the laptop only, as one raw file per day for each team code. DynamoDB gets only a copy of each decision, because teammates' ducks show those.
 
 ## How each question is answered
 
@@ -61,7 +61,7 @@ On the laptop only, as raw daily files with a weekly summary. This is agreed but
 4. Query `pk = PERSON#me`, `sk begins_with MSG#<code>#`, then delete each row once it is saved on the laptop.
 5. Read `todos-<code>.json`.
 6. Read `log-<code>.json` and `log-opened-<code>.json`.
-7. Not moved yet.
+7. Read `journals/<code>/daily/`.
 
 ## Final structure
 
@@ -77,16 +77,8 @@ One DynamoDB table, `quackalog-person`, with one index, `team`.
 | Profile | `PROFILE` | name, nickname, duck name, GitHub username, git emails, settings | |
 | Repo membership | `REPO#<code>` | role (solo, leader or member), git email used in this repo | `REPO#<code>` / `MEMBER#<userId>` |
 | Mailbox message | `MSG#<code>#<time>` | from, code, kind (chat, broadcast, alert, push, task or status), to (a user id, or team), text, time, task_id, title | |
+| Shared decision | `DECISION#<code>#<time>` | text | `REPO#<code>` / `DECISION#<time>` |
 | Open connection | `CONN#<connectionId>` | code, expires (TTL, 2 hours) | `CONN#<connectionId>` / `PERSON#<userId>` |
-
-### Until the journal moves
-
-| Row | `sk` | Fields | `gsi_pk` / `gsi_sk` |
-|---|---|---|---|
-| Journal entry | `JOURNAL#<code>#<time>` | text, kind (thought or decision) | decisions only: `REPO#<code>` / `DECISION#<time>` |
-| Project summary | `SUMMARY#<code>` | text, upto (`sk` of the last journal row covered) | |
-
-Still to decide: today teammates' ducks see your decisions through this table. A local-only journal needs another way to share them, such as a broadcast.
 
 ### On your laptop
 
@@ -97,6 +89,14 @@ In `~/.quackalog`, one file per team:
 | `todos-<code>.json` | Your to-dos | id, title, from and to (a user id, or self), name and to_name (what to show for them), status (open, in progress, done, stuck or rejected), changed (when the status last changed) |
 | `log-<code>.json` | The last 500 messages that reached this laptop | the message, plus the sender's name, and seen |
 | `log-opened-<code>.json` | How far you have read each log with `duck log` | one time per log |
+| `summary-<code>.json` | The project summary the brain reads | text, upto (time of the last note covered) |
+
+Your journal is in `~/.quackalog/journals/<code>/`, as plain text you can open. Its dates and times are your laptop's own:
+
+| File | Holds |
+|---|---|
+| `daily/YYYY-MM-DD.md` | That day's raw notes, one line each: `- 10:52:31 what you said` |
+| `refined/YYYY-MM-DD.md` | The duck's version of a past day, written the first time you open it |
 
 ### Sample items
 

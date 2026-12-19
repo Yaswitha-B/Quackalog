@@ -63,10 +63,6 @@ def person_rows(pk, prefix, **options):
     return query(Key("pk").eq(pk) & Key("sk").begins_with(prefix), **options)
 
 
-# A space sorts before every character used in our keys, so `after` itself is left out.
-def person_rows_after(pk, prefix, after):
-    return query(Key("pk").eq(pk) & Key("sk").between(f"{after or prefix} ", f"{prefix}~"))
-
 
 def team_rows(gsi_pk, prefix, **options):
     return query(Key("gsi_pk").eq(gsi_pk) & Key("gsi_sk").begins_with(prefix), IndexName=TEAM_INDEX, **options)

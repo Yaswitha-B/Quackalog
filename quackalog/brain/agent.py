@@ -10,8 +10,10 @@ PERSONA = (
 )
 
 
-def complete(system_prompt, text):
-    agent = Agent(model=make_model(), system_prompt=system_prompt, callback_handler=None)
+# `examples` are past messages that show the model what a good answer looks like.
+def complete(system_prompt, text, examples=(), **options):
+    agent = Agent(model=make_model(**options), messages=list(examples), system_prompt=system_prompt,
+                  callback_handler=None)
     return str(agent(text)).strip()
 
 
