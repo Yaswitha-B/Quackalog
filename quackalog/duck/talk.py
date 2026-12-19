@@ -7,7 +7,7 @@ from quackalog.brain.respond import respond
 from quackalog.core.background import in_thread
 from quackalog.core.text import clip
 from quackalog.duck.app import ask_for_text, ask_if_online, close, close_and, present, problem_with, say
-from quackalog.duck.dialogue import show_listening, show_thinking
+from quackalog.duck.dialogue import fill_entry, show_listening, show_thinking
 from quackalog.duck.voice import start_listening, stop_listening
 from quackalog.network.actions import TEAM
 from quackalog.network.commands import is_command, mention_names, run_command, teammates
@@ -18,27 +18,41 @@ NO_VOICE = "I can't hear right now. Check your mic, or double-click me to type i
 NO_BRAIN = "Quack, my brain isn't answering right now. Try again in a moment?"
 PROMPT = "What's on your mind? To reach a teammate, start with @name or @team. For a task: @name task ..."
 NO_TEAMMATES = "Nobody else is on your team here yet, so there's nobody to send this to."
-CONFIRM = "Shall I send this? Change anything you like first."
+CONFIRM = "Shall I send this? Change anything you like first, or press Cancel to keep it as a note."
+
+
+def answer_note(app, text):
+    app.replies.put(respond(partial(ask_if_online, app), text))
 
 
 # Words meant for a teammate come back as a command to confirm; anything else is for the brain.
-def reply_into(app, text):
+def draft_or_answer(app, text):
+    draft = draft_command(text, app.teammates)
+    if draft:
+        app.drafts.put((CONFIRM, partial(answer, app), draft, partial(keep_as_note, app, text)))
+    else:
+        answer_note(app, text)
+
+
+def reply_into(app, work, text):
     try:
-        draft = draft_command(text, app.teammates)
-        if draft:
-            app.drafts.put((CONFIRM, partial(answer, app), draft))
-        else:
-            app.replies.put(respond(partial(ask_if_online, app), text))
+        work(app, text)
     except Exception as error:
         print(f"Reply failed: {error}", file=sys.stderr)
         app.replies.put(NO_BRAIN)
 
 
 # The brain takes a few seconds, so it runs on its own thread and tick() picks up the answer.
-def think(app, text):
+def think(app, work, text):
     show_thinking(app.dialogue)
     present(app)
-    in_thread(reply_into, app, text)
+    in_thread(reply_into, app, work, text)
+
+
+# The AI took a note for a message, so what was said is answered and saved after all.
+def keep_as_note(app, text):
+    fill_entry(app.dialogue.entry, "")
+    think(app, answer_note, text)
 
 
 def is_for_empty_team(app, text):
@@ -58,7 +72,7 @@ def answer(app, text):
     if text and is_command(text):
         close_and(app, send_command, app, text)
     elif text:
-        think(app, text)
+        think(app, draft_or_answer, text)
     else:
         say(app, NOT_HEARD)
 

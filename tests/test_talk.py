@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from quackalog.duck import talk
 from quackalog.duck.inbox import send_reply
@@ -36,9 +36,20 @@ class TalkOffline(unittest.TestCase):
     @patch("quackalog.brain.respond.ask", return_value="Quack!")
     def test_a_thought_is_answered_and_saved(self, *_):
         app = offline_app()
-        talk.reply_into(app, "the login bug is in the cookie")
+        talk.reply_into(app, talk.draft_or_answer, "the login bug is in the cookie")
         self.assertEqual(app.replies.get_nowait(), "Quack!")
         self.assertEqual([entry["text"] for entry in recent_entries(CODE)], ["the login bug is in the cookie"])
+
+    @patch("quackalog.duck.talk.think")
+    @patch("quackalog.duck.talk.fill_entry")
+    @patch("quackalog.duck.talk.draft_command", return_value="@ravi task Use websockets")
+    def test_a_draft_can_be_kept_as_a_note(self, _, __, think):
+        app = offline_app()
+        app.dialogue = MagicMock()
+        talk.reply_into(app, talk.draft_or_answer, "Ravi and I agreed on websockets")
+        *_, on_cancel = app.drafts.get_nowait()
+        on_cancel()
+        think.assert_called_once_with(app, talk.answer_note, "Ravi and I agreed on websockets")
 
 
 if __name__ == "__main__":

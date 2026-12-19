@@ -76,8 +76,8 @@ def notice(app, text):
     app.root.after(NOTICE_MS, close_notice, app, text)
 
 
-def ask_for_text(app, prompt, on_send, text=""):
-    show_typing(app.dialogue, prompt, on_send, lambda: close(app), text)
+def ask_for_text(app, prompt, on_send, text="", on_cancel=None):
+    show_typing(app.dialogue, prompt, on_send, on_cancel or (lambda: close(app)), text)
     present(app)
 
 

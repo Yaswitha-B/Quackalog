@@ -42,7 +42,7 @@ Run these inside your project's folder.
 | `@ravi alert We need this by 5` | Sends an alert. Ravi's duck jumps and quacks until Ravi answers. `@team` works too |
 
 1. The start of a name is enough: `@ra` finds Ravi if nobody else matches. Typing @ lists your team.
-2. You can just say it: "tell Ravi to add the join screen". The duck writes the command, and sends nothing until you press Send.
+2. You can just say it: "tell Ravi to add the join screen". The duck writes the command, and sends nothing until you press Send. Cancel keeps what you said as a note.
 3. These go to your team, not to your journal.
 4. Anything that can't be sent comes back in the typing box with the reason.
 

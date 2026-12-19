@@ -9,12 +9,13 @@ from quackalog.core.text import words_in
 from quackalog.team.teams import handle
 
 TEAM_WORDS = {"team", "everyone", "everybody"}
-ASKING_WORDS = {"tell", "ask", "let", "give", "get", "need", "want", "message", "send", "remind", "assign", "inform"}
+TRIES = {"turns": 3}  # a small model can keep giving answers that don't fit, so it stops after these
 INSTRUCTIONS = (
     "Sort what a developer says to their desk duck.\n"
     "kind is 'task' when they want the teammate to do some work, "
     "'message' when they only want the teammate told or asked something, "
-    "and 'note' when they are thinking aloud, or asking the duck a question about a teammate.\n"
+    "and 'note' when they are thinking aloud, or asking the duck a question about a teammate. "
+    "When unsure, choose 'note'.\n"
     "to is the teammate, or 'team' for everyone.\n"
     "text is what the teammate should read, short, using only the developer's own words, without the teammate's name.\n"
     "Examples, for a teammate called Sam:\n"
@@ -24,24 +25,29 @@ INSTRUCTIONS = (
     "'Ask Sam when the form will be ready' is a message to Sam: 'When will the form be ready?'\n"
     "'Sam fixed the login page yesterday' is a note\n"
     "'I told Sam about the bug' is a note\n"
+    "'Sam is away until Friday' is a note\n"
+    "'The team chose the blue logo' is a note\n"
+    "'Sam's change breaks mine, so I have to redo it' is a note\n"
     "'What did Sam do today?' is a note\n"
-    "'What is the team doing?' is a note"
+    "'What is the team doing?' is a note\n"
+    "'Has Sam tested the form?' is a note\n"
+    "'Does anyone on the team use Figma?' is a note"
 )
 
 
 
-# Cheap check, so the model only sorts text that names someone and asks for something.
-def may_be_command(text, names):
-    known = TEAM_WORDS | {name.lower().split()[0] for name in names}
+# Who the text could be for. With nobody named, it is a note and the model is not asked.
+def named_in(text, names):
     words = words_in(text)
-    return bool(known & words) and bool(ASKING_WORDS & words)
+    people = [handle(name) for name in names if name.lower().split()[0] in words]
+    return people + ["team"] * bool(TEAM_WORDS & words)
 
 
-def sort_text(text, names):
-    choices = Literal[tuple([*map(handle, names), "team"])]
+def sort_text(text, named):
+    choices = Literal[tuple(named)]
     shape = create_model("Sorted", kind=(Literal["task", "message", "note"], ...), to=(choices, ...), text=(str, ...))
     agent = Agent(model=make_model(temperature=0), system_prompt=INSTRUCTIONS, callback_handler=None)
-    return agent(text, structured_output_model=shape).structured_output
+    return agent(text, structured_output_model=shape, limits=TRIES).structured_output
 
 
 def command_text(found):
@@ -50,13 +56,14 @@ def command_text(found):
 
 
 # "Tell Ravi to fix the login" becomes "@Ravi task Fix the login"; None when it is not for a teammate.
-# If the model fails it is None too, so the words are still saved as a note.
+# If the model fails or gives up it is None too, so the words are still saved as a note.
 def draft_command(text, names):
-    if not may_be_command(text, names):
+    named = named_in(text, names)
+    if not named:
         return None
     try:
-        found = sort_text(text, names)
+        found = sort_text(text, named)
     except Exception as error:
         print(f"No draft: {error!r}", file=sys.stderr)
         return None
-    return None if found.kind == "note" else command_text(found)
+    return command_text(found) if found and found.kind != "note" else None
