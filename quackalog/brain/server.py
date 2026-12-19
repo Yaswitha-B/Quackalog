@@ -6,11 +6,9 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 from quackalog.core.background import spawn
-from quackalog.core.settings import OLLAMA_HOST
+from quackalog.core.settings import OLLAMA_HOST, OLLAMA_START_SECONDS
 
 WINDOWS_OLLAMA = Path.home() / "AppData/Local/Programs/Ollama/ollama.exe"
-# The very first start is slow: Windows scans the new program.
-START_SECONDS = 60
 
 
 def is_up():
@@ -26,7 +24,7 @@ def ollama_program():
 
 
 def wait_until_up():
-    deadline = time.monotonic() + START_SECONDS
+    deadline = time.monotonic() + OLLAMA_START_SECONDS
     while not is_up():
         if time.monotonic() > deadline:
             raise ConnectionError("Ollama did not start")

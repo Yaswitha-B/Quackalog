@@ -7,7 +7,10 @@ import numpy
 import sounddevice
 
 from quackalog.core.background import in_thread
-from quackalog.duck.config import CHUNK_FRAMES, SAMPLE_RATE, WHISPER_MODEL
+from quackalog.core.settings import VOICE_LANGUAGE, WHISPER_MODEL
+from quackalog.duck.config import CHUNK_FRAMES, SAMPLE_RATE
+
+DOWNLOADING = "I'm downloading my speech model, just this once. Keep talking, and click me when you've finished."
 
 
 # Offline speech to text with Whisper, so voice works on the free AWS plan.
@@ -18,6 +21,14 @@ from quackalog.duck.config import CHUNK_FRAMES, SAMPLE_RATE, WHISPER_MODEL
 class Listening:
     mic: sounddevice.RawInputStream
     audio: queue.Queue
+
+
+def is_downloaded():
+    from faster_whisper import download_model
+    try:
+        return bool(download_model(WHISPER_MODEL, local_files_only=True))
+    except OSError:
+        return False
 
 
 # Imported here, so a laptop that can't run Whisper still gets a duck you can type to.
@@ -36,12 +47,14 @@ def to_samples(raw):
 
 
 def transcribe(model, raw):
-    segments, _ = model.transcribe(to_samples(raw), language="en", vad_filter=True)
+    segments, _ = model.transcribe(to_samples(raw), language=VOICE_LANGUAGE, vad_filter=True)
     return " ".join(segment.text.strip() for segment in segments)
 
 
-def transcribe_into(audio, heard):
+def transcribe_into(audio, heard, tell):
     try:
+        if not is_downloaded():
+            tell(DOWNLOADING)
         model = load_model()
         heard.put(transcribe(model, collect_audio(audio)))
     except Exception as error:
@@ -56,8 +69,8 @@ def open_mic(audio):
     return mic
 
 
-# None when there is no mic to listen with.
-def start_listening(heard):
+# None when there is no mic to listen with. `tell` shows a line while you talk.
+def start_listening(heard, tell):
     audio = queue.Queue()
     try:
         mic = open_mic(audio)
@@ -65,7 +78,7 @@ def start_listening(heard):
         print(f"No mic: {error}", file=sys.stderr)
         heard.put(None)
         return None
-    in_thread(transcribe_into, audio, heard)
+    in_thread(transcribe_into, audio, heard, tell)
     return Listening(mic, audio)
 
 

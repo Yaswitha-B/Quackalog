@@ -5,9 +5,9 @@ from dataclasses import dataclass, field
 from quackalog.brain.draft import draft_command
 from quackalog.brain.respond import respond
 from quackalog.core.background import in_thread
-from quackalog.core.local_state import saved_token
+from quackalog.core.local_state import duck_name_or_default, saved_token
 from quackalog.duck.card import close_card, is_open, layout_card, open_card
-from quackalog.duck.config import ALERT_QUACK_TICKS, DUCK_NAME, DUCK_SIZE, NAP_MS, TICK_MS
+from quackalog.duck.config import ALERT_QUACK_TICKS, DUCK_SIZE, NAP_MS, TICK_MS
 from quackalog.duck.dialogue import (make_dialogue, show_choices, show_listening, show_message, show_thinking,
                                      show_typing)
 from quackalog.duck.mail import heading, mail_buttons, sentence
@@ -30,7 +30,7 @@ from quackalog.network.wire import NETWORK_ERRORS
 from quackalog.team.todos import all_todos
 from quackalog.team.whose import whose
 
-GREETING = f"Quack! I'm {DUCK_NAME}. Click me to talk, double-click to type, drag me anywhere, right-click for more."
+GREETING = "Quack! I'm {duck}. Click me to talk, double-click to type, drag me anywhere, right-click for more."
 NOT_HEARD = "Sorry, I didn't catch that. Click me and try again?"
 NO_VOICE = "I can't hear right now. Check your mic, or double-click me to type instead."
 NO_BRAIN = "Quack, my brain isn't answering right now. Try again in a moment?"
@@ -120,7 +120,7 @@ def answer(app, text):
 
 
 def start_listen(app):
-    app.listening = start_listening(app.heard)
+    app.listening = start_listening(app.heard, app.replies.put)
     if app.listening:
         show_listening(app.dialogue, lambda: stop_listen(app))
         present(app)
@@ -234,7 +234,7 @@ def greet(app):
     except Exception as error:
         print(f"Welcome back failed: {error!r}", file=sys.stderr)
         text = None
-    app.greetings.put(text or GREETING)
+    app.greetings.put(text or GREETING.format(duck=duck_name_or_default()))
 
 
 def change_todo(app, todo, status):

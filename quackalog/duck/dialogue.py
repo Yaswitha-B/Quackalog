@@ -1,9 +1,10 @@
 import tkinter as tk
 from dataclasses import dataclass
 
+from quackalog.core.local_state import duck_name_or_default
 from quackalog.duck.card import Card, make_card
-from quackalog.duck.config import (ACCENT, ACCENT_INK, BORDER, CARD_PAD, CARD_WIDTH, CODE_FONT, DUCK_NAME,
-                                   HINT_FONT, INPUT_BG, MUTED, NAME_FONT, SURFACE, SURFACE_RAISED, TEXT, TEXT_FONT)
+from quackalog.duck.config import (ACCENT, ACCENT_INK, BORDER, CARD_PAD, CARD_WIDTH, CODE_FONT, HINT_FONT,
+                                   INPUT_BG, MUTED, NAME_FONT, SURFACE, SURFACE_RAISED, TEXT, TEXT_FONT)
 
 
 # One card, four looks: a message, listening, thinking and typing.
@@ -24,7 +25,7 @@ def make_label(parent, font, colour, **options):
 def make_header(body):
     header = tk.Frame(body, bg=SURFACE)
     header.pack(fill="x")
-    make_label(header, NAME_FONT, ACCENT, text=DUCK_NAME).pack(side="left")
+    make_label(header, NAME_FONT, ACCENT, text=duck_name_or_default()).pack(side="left")
     status = make_label(header, HINT_FONT, MUTED)
     status.pack(side="right")
     return status

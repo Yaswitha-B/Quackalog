@@ -3,7 +3,6 @@ from pathlib import Path
 ASSETS = Path(__file__).parent / "assets"
 
 # Swap the duck by editing only this file.
-DUCK_NAME = "Ducky"
 SHEET_PATH = ASSETS / "yellow_duck.png"
 QUACK_PATH = ASSETS / "quack.wav"
 FRAME_SIZE = 32
@@ -45,6 +44,5 @@ CODE_FONT = ("Consolas", 10)
 
 SAMPLE_RATE = 16_000
 CHUNK_FRAMES = 1_600
-WHISPER_MODEL = "base.en"
 
 DUCK_SIZE = FRAME_SIZE * SCALE

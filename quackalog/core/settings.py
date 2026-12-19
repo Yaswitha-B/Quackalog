@@ -32,10 +32,20 @@ def setting(name, default):
     return os.environ.get(f"DUCK_{name}", default)
 
 
-# The first option is the default. A typo stops the duck with a clear line.
+# A typo in .env stops the duck with one clear line.
+def wrong_setting(name, expected, value):
+    sys.exit(f"DUCK_{name} in your .env must be {expected}, not {value}.")
+
+
+# The first option is the default.
 def choice(name, options):
     value = setting(name, options[0])
-    return value if value in options else sys.exit(f"DUCK_{name} in your .env must be {' or '.join(options)}, not {value}.")
+    return value if value in options else wrong_setting(name, " or ".join(options), value)
+
+
+def number(name, default):
+    value = setting(name, str(default))
+    return int(value) if value.isdecimal() else wrong_setting(name, "a whole number", value)
 
 
 # Kept for the next run too, in the home folder's .env.
@@ -64,10 +74,16 @@ BRAIN = choice("BRAIN", ["ollama", "bedrock"])
 OLLAMA_HOST = setting("OLLAMA_HOST", "http://127.0.0.1:11435")
 # Too slow? Use "llama3.2:1b", then run `duck setup-brain`.
 OLLAMA_MODEL = setting("OLLAMA_MODEL", "llama3.2:3b")
+# The very first start is slow: Windows scans the new program.
+OLLAMA_START_SECONDS = number("OLLAMA_START_SECONDS", 60)
 OLLAMA_CONTEXT = 4096
 OLLAMA_KEEP_ALIVE = "30m"
 BEDROCK_MODEL = setting("BEDROCK_MODEL", "amazon.nova-lite-v1:0")
 MAX_REPLY_TOKENS = 120
+
+# Voice: models ending in ".en" know only English. For another language use "base".
+WHISPER_MODEL = setting("WHISPER_MODEL", "base.en")
+VOICE_LANGUAGE = setting("VOICE_LANGUAGE", "en")
 
 # How much the brain reads per message. Smaller is faster.
 CONTEXT_ROWS = 5
