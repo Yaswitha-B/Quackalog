@@ -1,9 +1,14 @@
 import secrets
 
+from quackalog.core.clock import now
 from quackalog.core.local_state import change_list, read_list
 
 SELF = "self"
 UNFINISHED = {"open", "in progress", "stuck"}
+
+# How each saved status reads on screen.
+STATUS_LABELS = {"open": "not started", "in progress": "in progress", "stuck": "stuck", "done": "done",
+                 "rejected": "rejected"}
 
 
 def todos_file(code):
@@ -13,7 +18,7 @@ def todos_file(code):
 # `from` and `to` are user ids, `name` and `to_name` what to show for them. Each is "self" when it is me.
 def new_todo(title, todo_id=None, **people):
     me = {"from": SELF, "name": SELF, "to": SELF, "to_name": SELF}
-    return {"id": todo_id or secrets.token_hex(4), "title": title, **me, **people, "status": "open"}
+    return {"id": todo_id or secrets.token_hex(4), "title": title, **me, **people, "status": "open", "changed": now()}
 
 
 def is_mine(todo):
@@ -30,8 +35,9 @@ def add_todo(code, todo):
 
 
 def set_todo_status(code, todo_id, status):
+    change = {"status": status, "changed": now()}
     change_list(todos_file(code),
-                lambda todos: [{**todo, "status": status} if todo["id"] == todo_id else todo for todo in todos])
+                lambda todos: [{**todo, **change} if todo["id"] == todo_id else todo for todo in todos])
 
 
 def unfinished_todos(code):
@@ -40,4 +46,4 @@ def unfinished_todos(code):
 
 def describe_todo(todo):
     giver = SELF if todo["from"] == SELF else f"from {todo['name']}"
-    return f"{todo['title']} ({todo['status']}, {giver})"
+    return f"{todo['title']} ({STATUS_LABELS[todo['status']]}, {giver})"

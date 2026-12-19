@@ -94,7 +94,7 @@ In `~/.quackalog`, one file per team:
 
 | File | Holds | Fields |
 |---|---|---|
-| `todos-<code>.json` | Your to-dos | id, title, from and to (a user id, or self), name and to_name (what to show for them), status (open, in progress, done, stuck or rejected) |
+| `todos-<code>.json` | Your to-dos | id, title, from and to (a user id, or self), name and to_name (what to show for them), status (open, in progress, done, stuck or rejected), changed (when the status last changed) |
 | `inbox-<code>.json` | Messages you have not answered yet | the message, plus the sender's name |
 
 ### Sample items
@@ -109,5 +109,5 @@ In `~/.quackalog`, one file per team:
 The same task in `todos-F75F05.json`, once it reaches the duck:
 
 ```json
-{"id": "a1b2c3d4", "title": "Add join screen", "from": "u-7f3a", "name": "Yash", "to": "self", "to_name": "self", "status": "open"}
+{"id": "a1b2c3d4", "title": "Add join screen", "from": "u-7f3a", "name": "Yash", "to": "self", "to_name": "self", "status": "open", "changed": "2026-12-18T14:35:01.000000+00:00"}
 ```

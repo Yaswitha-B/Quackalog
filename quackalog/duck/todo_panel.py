@@ -2,7 +2,7 @@ import tkinter as tk
 
 from quackalog.duck.config import (ACCENT, ACCENT_INK, BORDER, HINT_FONT, MUTED, SURFACE, SURFACE_RAISED, TEXT,
                                    TEXT_FONT)
-from quackalog.team.todos import SELF, is_mine
+from quackalog.team.todos import SELF, STATUS_LABELS, is_mine
 
 TITLE = "To-dos"
 EMPTY = "No to-dos yet. Quack!"
@@ -10,9 +10,6 @@ SIZE = "420x460"
 WRAP = 350
 REFRESH_MS = 1000
 
-# How each saved status reads in the panel.
-STATUS_LABELS = {"open": "not started", "in progress": "in progress", "stuck": "stuck", "done": "done",
-                 "rejected": "rejected"}
 CLOSED = {"done", "rejected"}
 
 
