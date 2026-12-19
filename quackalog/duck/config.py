@@ -4,10 +4,10 @@ ASSETS = Path(__file__).parent / "assets"
 
 # Swap the duck by editing only this file.
 DUCK_NAME = "Ducky"
-SHEET_PATH = ASSETS / "ducky_3_spritesheet.png"
+SHEET_PATH = ASSETS / "yellow_duck.png"
 QUACK_PATH = ASSETS / "quack.wav"
 FRAME_SIZE = 32
-SCALE = 4
+SCALE = 5
 ANIMATION_ROWS = {"idle": (0, 2), "walk": (1, 6)}
 ANIMATION_SLOWDOWN = {"idle": 4, "walk": 1}
 

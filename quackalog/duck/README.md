@@ -4,7 +4,7 @@ The desktop duck: a small pet that walks and idles around your Windows screen.
 
 ## Plan
 - Window: tkinter, frameless (`overrideredirect`), always on top (`-topmost`), see-through background (`-transparentcolor`).
-- Sprite: Ducky 3 by CazBee (CC0), cut into frames with Pillow and scaled up with nearest-neighbour so the pixels stay sharp.
+- Sprite: Ducky 3 by CazBee (CC0), recoloured as a yellow rubber duck with a black bow tie (`yellow_duck.png`), cut into frames with Pillow and scaled up with nearest-neighbour so the pixels stay sharp.
 - Moves: idle, walk left, walk right. Turns around at the screen edge.
 - Sprite sheet goes in `assets/`.
 
