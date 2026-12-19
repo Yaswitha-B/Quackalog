@@ -1,10 +1,35 @@
 # Quackalog
 
-An agentic rubber duck that lives on your desktop.
+**A rubber duck that keeps your team together over winter break.**
 
-You talk to it, it learns your project from what you say, keeps a journal of your thinking and decisions, and talks to your teammates' ducklings so the team stays in sync over the winter break.
+It's December. Your hackathon team has just scattered: one person is on a train home, one is wrapping presents, one is coding at 2 AM. Nobody is online at the same time, and by January nobody remembers who decided what, or why.
+
+Quackalog puts a small duck in a Santa hat and a red scarf on each teammate's desktop. You talk to yours like any rubber duck. It keeps a journal of what you're thinking, remembers your decisions, and passes messages to your teammates' ducks. If someone is away, their duck hands over everything when they're back.
 
 Built for WeMakeDevs Winter Hacks with AWS Builder Center.
+
+## What it does
+
+1. **Listens.** Click the duck and talk, or double-click and type. It saves your thought and answers from your notes, your decisions and your recent commits.
+2. **Keeps your journal.** `duck journal` turns the day's notes into a short entry. `duck summarize` sums up your week.
+3. **Carries messages and tasks.** Say "tell Ravi to add the join screen". You check the message, and the task shows up on Ravi's duck. Ravi answers done, stuck or reject, and your duck tells you.
+4. **Watches pushes.** When a teammate pushes, your duck says what changed, and warns you if you're working on the same files.
+5. **Welcomes you back.** It tells you what your team did and what you left unfinished.
+
+## How AWS fits
+
+```
+your duck <--WebSocket--> API Gateway <--> Lambda <--> DynamoDB
+                               ^
+teammate's duck <--WebSocket---+
+```
+
+1. **API Gateway (WebSocket)** keeps each duck connected, so messages arrive live.
+2. **Lambda** checks who is asking, and delivers each message. It's the only code that touches the database, so nobody on the team needs an AWS login.
+3. **DynamoDB** holds the team list, shared decisions, and messages for anyone who is away. A message is deleted once their duck has it.
+4. **Strands Agents**, AWS's open-source agent library, runs the duck's brain. It uses a free model on your laptop, or Amazon Bedrock if you change one setting.
+
+More in [network](docs/network.md), [database](docs/db.md) and [decisions](docs/decisions.md).
 
 ## What you need
 
@@ -13,9 +38,8 @@ Built for WeMakeDevs Winter Hacks with AWS Builder Center.
 3. [Git for Windows](https://git-scm.com/download/win).
 4. [Ollama](https://ollama.com/download), which runs the duck's AI on your laptop.
 5. About 3 GB of free space.
-6. Your team's network address, which starts with `wss://`. Ask your team leader for it, and for the join code if you're joining a team.
 
-You don't need an AWS account.
+You don't need an AWS account. To join a team, ask its leader for the network address, which starts with `wss://`, and the team code. To work alone you need neither.
 
 ## Install
 
@@ -39,11 +63,21 @@ duck init
 duck run
 ```
 
-1. `duck init` asks for the network address, a name for your duck, and whether you work alone or in a team.
+1. `duck init` asks for your duck's name, and whether you work alone or in a team. If you start alone, run it again later to join a team. Your notes come along.
 2. `duck run` puts the duck on your screen. Click it to talk, double-click to type, right-click for more.
 3. `duck stop` sends it home.
 
-The first time you talk to it, it downloads a small speech model. Every command is in [docs/commands.md](docs/commands.md).
+The first time you talk to it, it downloads a small speech model. Everything you can say and type is in [commands](docs/commands.md).
+
+## Your privacy
+
+Your journal, to-dos and received messages stay in the `.quackalog` folder in your home folder. Your voice is turned into text on your laptop. In a team, these leave it:
+
+1. Messages and tasks you send, and the status of tasks you were given.
+2. Notes that start with "decided", "decision:" or "let's go with". The duck tells you when it shares one.
+3. For each push: its branch, commit titles and file names.
+
+If you switch the brain to Bedrock, what you say and the notes it needs also go to AWS.
 
 ## If something goes wrong
 
@@ -58,6 +92,12 @@ The first time you talk to it, it downloads a small speech model. Every command 
 
 ## Settings
 
-You don't need any to start. [.env.example](.env.example) lists them all; put the ones you want to change in `.quackalog\.env` in your home folder.
+You don't need any to start. [.env.example](.env.example) lists them all; put the ones you want to change in `.quackalog\.env` in your home folder. A real environment variable wins over any `.env`, and the duck never reads the `.env` of the project you run it in.
 
-Your journal, to-dos and messages are kept in that folder too, on your laptop only.
+## For developers
+
+```powershell
+python -m unittest
+```
+
+The code is in `quackalog/`, one folder per job. `deploy/` sets up your own network on AWS, and [network](docs/network.md) says how. Everything we used that we didn't write is in [references](docs/references.md).

@@ -1,6 +1,6 @@
 # Duckling network
 
-How ducks on one team give each other tasks and talk, live.
+How ducks on one team give each other tasks and talk, live. What you type and click is in [commands.md](commands.md). Someone who works alone uses none of this: their duck never connects.
 
 ## Rules
 
@@ -75,7 +75,7 @@ The Lambda finds the sender and the team code from the connection, so a message 
 The same fields as a mailbox row:
 
 ```json
-{"from": "u-7f3a", "code": "F75F05", "kind": "task", "task_id": "a1b2c3d4", "text": "Add join screen", "time": "2026-12-18T14:35:00Z"}
+{"from": "u-7f3a", "code": "F75FQ5KM", "kind": "task", "task_id": "a1b2c3d4", "text": "Add join screen", "time": "2026-12-18T14:35:00Z"}
 ```
 
 `kind` is `chat`, `broadcast`, `alert`, `push`, `task` or `status`. The first four also carry `to`.
@@ -83,22 +83,10 @@ The same fields as a mailbox row:
 ## Alerts
 
 - Send one with `@ravi alert we need this by 5` or `@team alert ...`.
-- The duck jumps, and quacks every 2.5 seconds, until you press OK or Reply. Closing the bubble any other way brings it back.
+- The duck jumps, and quacks every 2.5 seconds unless it is muted, until you press OK or Reply. Closing the bubble any other way brings it back.
 - An alert comes before other mail. If another bubble is open, the duck starts jumping and the alert shows once you close that bubble.
 - It waits while the duck naps, and comes back after a restart if you never answered it.
 - A rejected task offers "Add to my to-do", which puts the task in your own list. Stuck is a normal message.
-
-## Logs
-
-| Command | What is in it |
-|---|---|
-| `duck log messages` | Direct messages, @team messages, and tasks marked stuck |
-| `duck log team-updates` | Pushes, and every other status change of a task you gave |
-| `duck log alerts` | Alerts, and tasks that were rejected |
-
-- An entry is unseen until you press a button on its bubble or open its log. Unseen ones are marked `new`.
-- A message already seen in its log doesn't open a bubble later. An alert that is already jumping still needs its OK.
-- New tasks are in no log: they are to-dos.
 
 ## Push alerts
 
@@ -137,48 +125,13 @@ Full table in [db.md](db.md).
 
 If a laptop sleeps or loses its network, API Gateway can think the duck is still online for up to 10 minutes. A message sent then is not lost: the duck never confirmed it, so it is still in the mailbox on the next connect.
 
-## In the duck window
+## Set up your own network
 
-Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if nobody else matches.
+You need your own AWS login and `pip install .[deploy]`.
 
-| You type | What happens |
-|---|---|
-| `@ravi Lunch?` | Message to Ravi |
-| `@team Pushed the join screen` | Broadcast |
-| `@ravi task Add join screen` | Gives Ravi a task |
-| `@ravi alert We need this by 5` | Alert to Ravi, or to everyone with `@team` |
-| `@team task Pull main` | Gives each teammate their own copy of the task |
-| `@me task Write the docs` | Adds it to your own to-dos |
-
-- These go to the team, not to the brain or your journal.
-- Typing @ lists your team. Pick with the arrows and Enter, or click.
-- Or just say it: "tell Ravi to add the join screen". The AI writes the command in the typing box. Nothing is sent until you press Send, and you can change it first.
-- A command that can't be sent comes back in the box with the reason.
-- An incoming task shows Done, Later, Stuck and Reject. Later keeps it open. A message shows Reply and OK.
-- Right-click, then To-dos, opens your list: your tasks, and the ones you gave. Tick the box when one is done, or pick a status. Only the person doing a task can change it; the giver's list follows.
-- New mail waits while another bubble is open or the duck naps.
-- A message counts as seen when you press a button on it. One you only closed comes back when the duck next starts.
-
-## Where the code goes
-
-- `quackalog/network/link.py`: the duck's live connection. It talks only to the WebSocket, never to AWS directly.
-- `quackalog/network/actions.py`: builds the messages a duck sends.
-- `quackalog/network/commands.py`: turns `@name` and `task @name` into actions.
-- `quackalog/network/mailbox.py`: everything the duck window needs: live messages, the mailbox and your to-dos. It asks the Lambda for names and waiting messages.
-- `quackalog/network/logs.py`: every message that reached this laptop, which log it is in, and whether you have seen it.
-- `quackalog/cli/log.py`: `duck log`.
-- `quackalog/team/todos.py`: your to-dos, on your laptop.
-- `quackalog/brain/draft.py`: turns what you say into a command.
-- `quackalog/duck/mention.py`: the list that opens when you type @.
-- `quackalog/duck/todo_panel.py`: the to-do list window.
-- `quackalog/duck/mail.py`: the words and buttons for each kind of message.
-- `quackalog/network/wire.py`: opens the connection, and asks one question for commands that run without the duck.
-- `quackalog/network/server/`: the Lambda, the only code that touches DynamoDB. `handler.py` picks the route, `messages.py` delivers messages, `asks.py` answers ducks, `checks.py` checks what they send, `people.py` makes users and teams, `rows.py` reads and writes the table.
-- `quackalog/git/pushes.py`: finds your pushes and their commit titles in git's files.
-- `quackalog/network/push_watch.py`: tells the team about them.
-- `quackalog/network/push_files.py`: the file list in a push alert, and the warning made from it.
-- `deploy/network.py` (run with `python -m deploy.network`): creates or updates the table, role, Lambda and API, and prints the URL. Running it again changes nothing that already matches. `deploy/table.py` holds the table part. It uses your own AWS login.
-- The URL goes in `.env` as `DUCK_NETWORK_URL`. It is not in the code.
+1. Run `python -m deploy.network`. It creates or updates the table, role, Lambda and API, and prints the address. Running it again changes nothing that already matches.
+2. Put the address in `.env` as `DUCK_NETWORK_URL`. It is not in the code.
+3. Run `duck init`, create a team, and share the address and the team code with your teammates.
 
 ## Security, kept simple for the hackathon
 
