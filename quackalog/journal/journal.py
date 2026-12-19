@@ -1,8 +1,7 @@
-import re
 from datetime import datetime
 
 from quackalog.core.settings import CONTEXT_ROWS
-from quackalog.core.text import one_line
+from quackalog.core.text import one_line, words_in
 from quackalog.journal.files import daily_file, journaled_days, read_text, write_text
 
 BULLET = "- "
@@ -42,7 +41,7 @@ def recent_entries(code):
 
 # Short words such as "the" and "did" are in every note, so they say nothing about it.
 def key_words(text):
-    return {word for word in re.findall(r"\w+", text.lower()) if len(word) >= KEY_WORD_LENGTH}
+    return {word for word in words_in(text) if len(word) >= KEY_WORD_LENGTH}
 
 
 # The notes that share the most words with `text`, oldest first, without the recent ones.

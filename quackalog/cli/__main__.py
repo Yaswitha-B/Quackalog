@@ -1,6 +1,7 @@
 import argparse
 import sys
 
+from quackalog.cli.autostart import CHOICES, autostart
 from quackalog.cli.commits import show_commits
 from quackalog.cli.journal import JOURNAL_ARGUMENTS, show_journal
 from quackalog.cli.log import show_log
@@ -18,9 +19,11 @@ def show_help(topic=None):
 
 # name: (what it does, the function that does it, its arguments as argparse options)
 COMMANDS = {
-    "init": ("Set up the duck for this repo: sign in, name your duck, then join or create a team.", run_init, {}),
-    "run": ("Start the duck for this repo in the background. Only one duck runs per repo.", run, {}),
+    "init": ("Set up the duck for this repo: name your duck, then work alone or with a team.", run_init, {}),
+    "run": ("Start the duck for this repo in the background, or call it back from a nap.", run, {}),
     "stop": ("Stop the duck for this repo.", stop, {}),
+    "autostart": ("Start the duck for this repo when you sign in to Windows: duck autostart on, or off.", autostart,
+                  {"choice": {"choices": CHOICES}}),
     "rename": ("Give your duck a new name: duck rename <name>", rename_duck, {"duck_name": {"metavar": "name"}}),
     "commits": ("Show this repo's GitHub commits from the last 24 hours.", show_commits, {}),
     "journal": ("Show today's journal, or a past day's: duck journal 2026-12-18. Add -r for your raw notes.",

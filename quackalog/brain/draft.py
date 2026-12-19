@@ -5,6 +5,7 @@ from pydantic import create_model
 from strands import Agent
 
 from quackalog.brain.model import make_model
+from quackalog.core.text import words_in
 from quackalog.team.teams import handle
 
 TEAM_WORDS = {"team", "everyone", "everybody"}
@@ -27,9 +28,6 @@ INSTRUCTIONS = (
     "'What is the team doing?' is a note"
 )
 
-
-def words_in(text):
-    return {word.strip(".,:;!?'\"").removesuffix("'s") for word in text.lower().split()}
 
 
 # Cheap check, so the model only sorts text that names someone and asks for something.

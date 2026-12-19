@@ -9,6 +9,10 @@ def one_line(text):
     return " ".join(text.split())
 
 
+def words_in(text):
+    return {word.strip(".,:;!?()'\"").removesuffix("'s") for word in text.lower().split()}
+
+
 def section(title, lines):
     return f"{title}:\n" + "\n".join(f"- {line}" for line in lines)
 
