@@ -3,7 +3,7 @@ from pathlib import Path
 ASSETS = Path(__file__).parent / "assets"
 
 # Swap the duck by editing only this file.
-SHEET_PATH = ASSETS / "yellow_duck.png"
+SHEET_PATH = ASSETS / "winter_duck.png"
 QUACK_PATH = ASSETS / "quack.wav"
 FRAME_SIZE = 32
 SCALE = 5
