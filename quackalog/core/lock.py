@@ -40,8 +40,17 @@ def is_locked(repo_root):
     return False
 
 
+# Saved once the duck's window is up, so duck run knows it really started.
 def save_pid(repo_root, pid):
     repo_file(repo_root, "pid").write_text(str(pid))
+
+
+def has_pid(repo_root):
+    return repo_file(repo_root, "pid").exists()
+
+
+def forget_pid(repo_root):
+    repo_file(repo_root, "pid").unlink(missing_ok=True)
 
 
 def saved_pid(repo_root):

@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 import threading
@@ -31,7 +32,7 @@ def background_python():
 def spawn(command, **options):
     LOCAL_DIR.mkdir(exist_ok=True)
     log = open(LOG_FILE, "a")
-    subprocess.Popen(
+    return subprocess.Popen(
         command,
         stdin=subprocess.DEVNULL,
         stdout=log,
@@ -42,5 +43,10 @@ def spawn(command, **options):
     )
 
 
+# UTF-8, so a name in any script can be logged.
 def spawn_module(module, cwd):
-    spawn([background_python(), "-m", module], cwd=cwd)
+    return spawn([background_python(), "-m", module], cwd=cwd, env={**os.environ, "PYTHONUTF8": "1"})
+
+
+def last_log_line():
+    return LOG_FILE.read_text(encoding="utf-8", errors="replace").strip().rpartition("\n")[2]

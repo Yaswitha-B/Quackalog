@@ -21,10 +21,9 @@ def run_here():
     lock = take_lock(root)
     if lock is None:
         sys.exit("The duck is already running for this repo.")
-    save_pid(root, os.getpid())
     in_thread(start_brain)
     with lock:
-        run_duck()
+        run_duck(on_ready=lambda: save_pid(root, os.getpid()))
 
 
 if __name__ == "__main__":

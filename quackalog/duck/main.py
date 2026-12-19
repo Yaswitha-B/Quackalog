@@ -360,9 +360,10 @@ def bind_controls(app):
     bind_menu(app.label, make_menu(app.root, menu_items(app)))
 
 
-def main():
+def main(on_ready):
     app = make_app()
     bind_controls(app)
+    on_ready()
     app.mailbox.start()
     in_thread(watch_pushes, app.mailbox, require_repo())
     in_thread(greet, app)
