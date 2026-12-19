@@ -13,7 +13,7 @@ from quackalog.duck.config import CHUNK_FRAMES, SAMPLE_RATE
 DOWNLOADING = "I'm downloading my speech model, just this once. Keep talking, and click me when you've finished."
 
 
-# Offline speech to text with Whisper, so voice works on the free AWS plan.
+# Offline speech to text with Whisper, so voice costs nothing and stays on this laptop.
 # The mic drops audio chunks into `audio`; a background thread loads the model while you talk,
 # then transcribes everything once the mic stops (None ends the audio) and puts the text in `heard`.
 # `heard` gets None instead of text if the mic or the model fails.

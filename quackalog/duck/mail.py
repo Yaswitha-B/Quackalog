@@ -1,19 +1,4 @@
-from quackalog.network.actions import TEAM
 from quackalog.network.logs import is_alert
-
-SENTENCES = {
-    "task": "Task from {name}: {text}",
-    "status": "{name} (@{audience}): \"{title}\" is {text}.",
-}
-MESSAGE = "{name} (@{audience}): {text}"
-
-
-def audience(message):
-    return TEAM if message["kind"] == "broadcast" or message.get("to") == TEAM else "you"
-
-
-def sentence(message):
-    return SENTENCES.get(message["kind"], MESSAGE).format(**message, audience=audience(message))
 
 
 def heading(message):

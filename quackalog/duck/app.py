@@ -1,0 +1,81 @@
+import queue
+import sys
+from dataclasses import dataclass, field
+
+from quackalog.core.background import in_thread
+from quackalog.duck.card import close_card, is_open, open_card
+from quackalog.duck.dialogue import show_message, show_typing
+from quackalog.duck.motion import Duck
+from quackalog.duck.sound import quack
+from quackalog.duck.todo_panel import TodoPanel
+from quackalog.network.commands import NOT_CONNECTED
+from quackalog.network.mailbox import Mailbox
+from quackalog.network.wire import NETWORK_ERRORS
+
+
+# What every part of the duck shares. Worker threads never touch Tk: they drop
+# results in these queues, and tick() in main.py picks them up.
+@dataclass
+class App:
+    root: object
+    label: object
+    photos: dict
+    duck: Duck
+    dialogue: object
+    mailbox: Mailbox
+    heard: queue.Queue = field(default_factory=queue.Queue)
+    replies: queue.Queue = field(default_factory=queue.Queue)
+    greetings: queue.Queue = field(default_factory=queue.Queue)
+    drafts: queue.Queue = field(default_factory=queue.Queue)
+    names: list = field(default_factory=list)
+    todos: TodoPanel = None
+    listening: object = None
+    greeted: bool = False
+    alert: dict = None
+
+
+def card(app):
+    return app.dialogue.card
+
+
+def present(app):
+    open_card(card(app), app.duck.x, app.duck.y)
+
+
+def close(app):
+    close_card(card(app))
+
+
+def say(app, text):
+    quack()
+    show_message(app.dialogue, text, lambda: close(app))
+    present(app)
+
+
+def ask_for_text(app, prompt, on_send, text=""):
+    show_typing(app.dialogue, prompt, on_send, lambda: close(app), text)
+    present(app)
+
+
+# Network work leaves the UI thread; only a failure needs a bubble.
+def over_network(app, work, *details):
+    try:
+        work(*details)
+    except NETWORK_ERRORS as error:
+        print(f"Network failed: {error!r}", file=sys.stderr)
+        app.replies.put(NOT_CONNECTED)
+
+
+def close_and(app, work, *details):
+    close(app)
+    in_thread(over_network, app, work, *details)
+
+
+# The greeting and mail wait while a bubble is open or the duck naps.
+def is_free(app):
+    return not is_open(card(app)) and app.root.state() == "normal"
+
+
+def take(inbox, handle):
+    if not inbox.empty():
+        handle(inbox.get())

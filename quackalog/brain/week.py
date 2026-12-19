@@ -1,21 +1,18 @@
 from datetime import datetime, timedelta
 
 from quackalog.brain.agent import complete
-from quackalog.brain.context import section
 from quackalog.brain.week_prompt import EXAMPLES, INSTRUCTIONS, request
 from quackalog.core.clock import as_text, monday, week_start
 from quackalog.core.settings import WEEK_TOKENS
-from quackalog.duck.mail import sentence
+from quackalog.core.text import one_line, section
 from quackalog.journal.files import journals_dir, write_text
 from quackalog.journal.journal import entries_on
 from quackalog.network.logs import TEAM_UPDATES, log_entries
 from quackalog.network.push_files import without_files
+from quackalog.team.sentences import sentence
 from quackalog.team.todos import all_todos, is_mine
 from quackalog.team.whose import whose
 
-
-def one_line(text):
-    return " ".join(text.split())
 
 
 def in_week(time, weeks_ago):

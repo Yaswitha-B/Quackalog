@@ -1,6 +1,7 @@
 import zlib
 from dataclasses import dataclass
 
+from quackalog.core.text import count_text, last_few
 from quackalog.git.changes import git_list
 
 REMOTE_LOGS = ".git/logs/refs/remotes/origin"
@@ -88,9 +89,5 @@ def pushed_files(repo_root, push, moves):
 def describe_push(branch, titles):
     if not titles:
         return f"I pushed to {branch}."
-    count = "1 commit" if len(titles) == 1 else f"{len(titles)} commits"
-    lines = [f"- {title}" for title in reversed(titles[:SHOWN_COMMITS])]
-    hidden = len(titles) - len(lines)
-    if hidden:
-        lines.append(f"and {hidden} more")
-    return "\n".join([f"I pushed {count} to {branch}:", *lines])
+    lines = [f"- {title}" for title in reversed(titles)]
+    return "\n".join([f"I pushed {count_text(len(titles), 'commit')} to {branch}:", *last_few(lines, SHOWN_COMMITS)])

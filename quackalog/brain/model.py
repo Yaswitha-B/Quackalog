@@ -19,7 +19,7 @@ def bedrock_model(max_tokens=MAX_REPLY_TOKENS, **options):
     return BedrockModel(region_name=AWS_REGION, model_id=BEDROCK_MODEL, max_tokens=max_tokens, **options)
 
 
-# Switch with BRAIN in core/settings.py; the rest of the app doesn't change.
+# Switch with DUCK_BRAIN in .env; the rest of the app doesn't change.
 MODELS = {"ollama": ollama_model, "bedrock": bedrock_model}
 
 

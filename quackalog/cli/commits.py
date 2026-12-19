@@ -2,7 +2,7 @@ import sys
 from urllib.error import HTTPError, URLError
 
 from quackalog.git.git_info import load_git_config, origin_path, require_repo
-from quackalog.git.github import describe, recent_commits
+from quackalog.git.github import describe_with_time, recent_commits
 
 
 def fetch_commits(repo_path):
@@ -19,4 +19,4 @@ def show_commits():
     if repo_path is None:
         sys.exit("This repo has no GitHub origin.")
     for commit in fetch_commits(repo_path):
-        print(describe(commit))
+        print(describe_with_time(commit))

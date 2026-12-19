@@ -1,16 +1,13 @@
 import tkinter as tk
 
-from quackalog.duck.config import (ACCENT, ACCENT_INK, BORDER, HINT_FONT, MUTED, SURFACE, SURFACE_RAISED, TEXT,
-                                   TEXT_FONT)
-from quackalog.team.todos import SELF, STATUS_LABELS, is_mine
+from quackalog.duck.config import (ACCENT, ACCENT_INK, BORDER, CHECKBOX_FONT, HINT_FONT, MUTED, SURFACE, SURFACE_RAISED,
+                                   TEXT, TEXT_FONT, TODO_PANEL_SIZE, TODO_REFRESH_MS, TODO_WRAP)
+from quackalog.duck.menu import make_menu
+from quackalog.team.todos import SELF, STATUS_LABELS, UNFINISHED, is_mine
 
 TITLE = "To-dos"
 EMPTY = "No to-dos yet. Quack!"
-SIZE = "420x460"
-WRAP = 350
-REFRESH_MS = 1000
-
-CLOSED = {"done", "rejected"}
+CLOSED = set(STATUS_LABELS) - UNFINISHED
 
 
 def shown_name(name):
@@ -49,7 +46,7 @@ class TodoPanel:
         self.root = root
         self.window = tk.Toplevel(root, bg=SURFACE)
         self.window.title(TITLE)
-        self.window.geometry(SIZE)
+        self.window.geometry(TODO_PANEL_SIZE)
         self.window.attributes("-topmost", True)
         self.rows = make_scroll_area(self.window)
         self.refresh()
@@ -66,7 +63,7 @@ class TodoPanel:
         todos = closed_last(self.read_todos())
         if todos != self.shown:
             self.draw(todos)
-        self.root.after(REFRESH_MS, self.refresh)
+        self.root.after(TODO_REFRESH_MS, self.refresh)
 
     def draw(self, todos):
         self.shown = todos
@@ -79,7 +76,7 @@ class TodoPanel:
 
     def label(self, parent, text, font, colour):
         return tk.Label(parent, text=text, font=font, fg=colour, bg=SURFACE, justify="left", anchor="w",
-                        wraplength=WRAP)
+                        wraplength=TODO_WRAP)
 
     def draw_row(self, todo):
         row = tk.Frame(self.rows, bg=SURFACE)
@@ -98,7 +95,7 @@ class TodoPanel:
 
     def draw_checkbox(self, row, todo):
         is_done = todo["status"] == "done"
-        box = tk.Label(row, text="\u2611" if is_done else "\u2610", font=("Segoe UI Symbol", 14), bg=SURFACE,
+        box = tk.Label(row, text="\u2611" if is_done else "\u2610", font=CHECKBOX_FONT, bg=SURFACE,
                        fg=ACCENT if is_done else TEXT, state=self.state_of(todo), disabledforeground=MUTED)
         box.pack(side="left", anchor="n", padx=(0, 8))
         if is_mine(todo):
@@ -109,9 +106,6 @@ class TodoPanel:
         button = tk.Menubutton(parent, text=STATUS_LABELS[todo["status"]], font=HINT_FONT, bg=SURFACE_RAISED, fg=TEXT,
                                activebackground=ACCENT, activeforeground=ACCENT_INK, disabledforeground=TEXT,
                                relief="flat", padx=8, pady=2, state=self.state_of(todo))
-        menu = tk.Menu(button, tearoff=False, bg=SURFACE, fg=TEXT, activebackground=ACCENT,
-                       activeforeground=ACCENT_INK)
-        for status, text in STATUS_LABELS.items():
-            menu.add_command(label=text, command=lambda status=status: self.on_status(todo, status))
-        button.config(menu=menu)
+        items = [(text, lambda status=status: self.on_status(todo, status)) for status, text in STATUS_LABELS.items()]
+        button.config(menu=make_menu(button, items))
         button.pack(side="right")

@@ -4,16 +4,14 @@ from functools import cache
 
 from quackalog.brain.summary import saved_summary
 from quackalog.core.background import in_parallel
-from quackalog.core.settings import COMMITS_REFRESH_SECONDS, CONTEXT_LINE_LENGTH, CONTEXT_ROWS
+from quackalog.core.settings import COMMITS_REFRESH_SECONDS, CONTEXT_ROWS
+from quackalog.core.text import clip, section
 from quackalog.git.git_info import load_git_config, origin_path, require_repo
-from quackalog.git.github import recent_commits
+from quackalog.git.github import describe, recent_commits
 from quackalog.journal.journal import recent_entries
 from quackalog.team.teams import members
 from quackalog.team.todos import describe_todo, unfinished_todos
 
-
-def clip(text):
-    return text[:CONTEXT_LINE_LENGTH]
 
 
 # Every source gets the same details: how to ask the team, the team code, and the people by id.
@@ -34,10 +32,6 @@ def task_lines(ask_team, code, people):
     return [describe_todo(todo) for todo in unfinished_todos(code)[:CONTEXT_ROWS]]
 
 
-def commit_line(commit):
-    info = commit["commit"]
-    return f"{info['author']['name']}: {info['message'].splitlines()[0]}"
-
 
 # GitHub is the slowest source, so its answer is reused until `period` changes.
 @cache
@@ -51,7 +45,7 @@ def latest_commits():
 
 
 def commit_lines(ask_team, code, people):
-    return [commit_line(commit) for commit in latest_commits()[:CONTEXT_ROWS]]
+    return [describe(commit) for commit in latest_commits()[:CONTEXT_ROWS]]
 
 
 def journal_lines(ask_team, code, people):
@@ -76,9 +70,6 @@ def read_source(source, *details):
         print(f"{source.__name__} skipped: {error}", file=sys.stderr)
         return []
 
-
-def section(title, lines):
-    return f"{title}:\n" + "\n".join(f"- {line}" for line in lines)
 
 
 def people_by_id(ask_team, user_id):

@@ -1,10 +1,10 @@
 import sys
-import threading
 
 from quackalog.brain.agent import ask
 from quackalog.brain.context import build_context, latest_commits
 from quackalog.brain.model import warm_up
 from quackalog.brain.summary import refresh_summary
+from quackalog.core.background import in_thread
 from quackalog.core.local_state import duck_name_or_default
 from quackalog.journal.journal import add_entry
 from quackalog.team.whose import whose
@@ -38,5 +38,5 @@ def respond(ask_team, text):
     except Exception as error:  # the duck should never crash because the model is down
         print(f"Brain failed: {error!r}", file=sys.stderr)
         return f"Quack, {explain(error)} {NOTE_SAVED}"
-    threading.Thread(target=refresh_summary, args=(code,), daemon=True).start()
+    in_thread(refresh_summary, code)
     return answer
