@@ -73,7 +73,20 @@ The same shape as its `MSG#` row:
 {"from": "u-7f3a", "code": "F75F05", "kind": "task", "task_id": "a1b2c3d4", "text": "Add join screen", "time": "2026-12-18T14:35:00Z"}
 ```
 
-`kind` is `chat`, `broadcast`, `task` or `status`.
+`kind` is `chat`, `broadcast`, `task`, `status` or `push`.
+
+## GitHub push alerts
+
+1. A teammate pushes any branch. GitHub sends the push to the Lambda's public address (a Function URL).
+2. The Lambda checks GitHub's signature, made with a secret only GitHub and the Lambda know. Anything else is refused.
+3. Every other member's duck shows who pushed, the branch and the last 3 commit titles. Ducks that are offline get it later, like any message.
+
+- Nothing is fetched from GitHub, so nobody needs a GitHub token.
+- The pusher is found by git email on their profile. If there is no match, the alert uses their GitHub name and goes to the whole team.
+- Tags, deleted branches and pushes without commits are skipped.
+- The deploy script makes the secret once and keeps it in `~/.quackalog/webhook.json`, never in the repo.
+
+In GitHub: Settings, Webhooks, Add webhook. Paste the address the deploy script prints, choose `application/json`, paste the secret, keep "Just the push event".
 
 ## DynamoDB items
 
@@ -123,6 +136,7 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - `quackalog/network/mailbox.py`: incoming messages, unread ones and your tasks, for the duck window. It reads the table through `store/`.
 - `quackalog/duck/mail.py`: the words and buttons for each kind of message.
 - `quackalog/network/server/handler.py`: the Lambda. It uses boto3 inside AWS.
+- `quackalog/network/server/webhook.py`: checks GitHub's signature and words the push alert. It goes into the same Lambda.
 - `deploy/network.py` (run with `python -m deploy.network`): creates or updates the role, Lambda and API, and prints the URL. Running it again changes nothing that already matches.
 - The URL goes in `quackalog/core/settings.py` as `NETWORK_URL`, so every teammate's duck gets it from the repo.
 
