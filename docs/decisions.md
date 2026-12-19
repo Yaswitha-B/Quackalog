@@ -51,10 +51,7 @@ Everything you tell the duck, saved to DynamoDB for this repo. Messages starting
 Your project summary, the team and roles, the latest decisions, your unfinished to-dos, the last day's commits and your last 5 notes. Each source is one function in `brain/context.py`, and one that fails is skipped.
 
 **What does welcome back show?**
-Since you last opened the duck in this repo: what teammates pushed, finished and decided. Pushes and finished tasks come from the messages you have not answered yet. Then what you left: unfinished to-dos, uncommitted files and your last note. It shows 3 lines per part (`WELCOME_ROWS`). The AI doesn't write it, so it is quick and can't make things up.
-
-**When does welcome back start counting?**
-From the last time the duck opened, kept in `~/.quackalog/opened.json`. The first time in a repo there is nothing to compare with, so the duck just says hello.
+Alerts first, then your unfinished to-dos, then counts such as "5 new messages · 3 new team updates". New means you haven't opened it with `duck log` or answered its bubble. With nothing to tell, the duck just says hello.
 
 **How is there only one duck per repo?**
 `duck run` takes an OS file lock and holds it while the duck runs. The OS frees it when the duck stops, even on a crash.

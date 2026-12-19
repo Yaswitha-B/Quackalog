@@ -226,9 +226,9 @@ def jump(app):
 
 
 # Reads AWS, so it runs on its own thread. The duck still says hello if that fails.
-def greet(app, repo_root):
+def greet(app):
     try:
-        text = welcome_back(app.mailbox, repo_root)
+        text = welcome_back(app.mailbox)
     except Exception as error:
         print(f"Welcome back failed: {error!r}", file=sys.stderr)
         text = None
@@ -362,9 +362,8 @@ def main():
     app = make_app()
     bind_controls(app)
     app.mailbox.start()
-    repo_root = require_repo()
-    in_thread(watch_pushes, app.mailbox, repo_root)
-    in_thread(greet, app, repo_root)
+    in_thread(watch_pushes, app.mailbox, require_repo())
+    in_thread(greet, app)
     in_thread(over_network, app, load_names, app)
     tick(app)
     app.root.mainloop()
