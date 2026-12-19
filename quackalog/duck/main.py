@@ -6,13 +6,13 @@ from quackalog.brain.draft import draft_command
 from quackalog.brain.respond import respond
 from quackalog.core.background import in_thread
 from quackalog.duck.card import close_card, is_open, layout_card, open_card
-from quackalog.duck.config import DUCK_NAME, DUCK_SIZE, NAP_MS, TICK_MS
+from quackalog.duck.config import ALERT_QUACK_TICKS, DUCK_NAME, DUCK_SIZE, NAP_MS, TICK_MS
 from quackalog.duck.dialogue import (make_dialogue, show_choices, show_listening, show_message, show_thinking,
                                      show_typing)
-from quackalog.duck.mail import mail_buttons, sentence
+from quackalog.duck.mail import heading, mail_buttons, sentence
 from quackalog.duck.mention import MentionList
 from quackalog.duck.menu import bind_menu, make_menu
-from quackalog.duck.motion import Duck, frame_index, step
+from quackalog.duck.motion import Duck, frame_index, hop_height, step
 from quackalog.duck.pointer import bind_pointer
 from quackalog.duck.sound import quack
 from quackalog.duck.sprites import load_animations
@@ -53,6 +53,7 @@ class App:
     todos: TodoPanel = None
     listening: object = None
     greeted: bool = False
+    alert: dict = None
 
 
 def max_x(root):
@@ -164,7 +165,19 @@ def close_and(app, work, *details):
     in_thread(over_network, app, work, *details)
 
 
+# Another message's bubble may be open when an alert comes in, so only its own buttons stop it.
+def stop_alert(app, message):
+    if app.alert is message:
+        app.alert = None
+
+
+def finish(app, message, work, *details):
+    stop_alert(app, message)
+    close_and(app, work, *details)
+
+
 def reply_to(app, message):
+    stop_alert(app, message)
     app.mailbox.dismiss(message)
     ask_for_text(app, f"Reply to {message['name']}",
                  lambda text: close_and(app, app.mailbox.send, chat(message["from"], text)))
@@ -173,11 +186,43 @@ def reply_to(app, message):
 def show_mail(app, message):
     quack()
     buttons = mail_buttons(message,
-                           on_status=lambda status: close_and(app, app.mailbox.answer_task, message, status),
+                           on_status=lambda status: finish(app, message, app.mailbox.answer_task, message, status),
                            on_reply=lambda: reply_to(app, message),
-                           on_ok=lambda: close_and(app, app.mailbox.dismiss, message))
-    show_choices(app.dialogue, sentence(message), buttons)
+                           on_ok=lambda: finish(app, message, app.mailbox.dismiss, message),
+                           on_add=lambda: finish(app, message, app.mailbox.take_back, message))
+    show_choices(app.dialogue, sentence(message), buttons, heading(message))
     present(app)
+
+
+def show_if_unanswered(app, message):
+    if app.mailbox.is_unanswered(message):
+        show_mail(app, message)
+
+
+def start_alert(app, message):
+    if app.mailbox.is_unanswered(message):
+        app.alert = message
+
+
+# An alert comes before other mail, and its bubble comes back until it is answered.
+def show_next(app):
+    if app.alert:
+        show_mail(app, app.alert)
+    else:
+        take(app.mailbox.mail, lambda message: show_if_unanswered(app, message))
+
+
+def is_quack_due(app):
+    return app.duck.tick_count % ALERT_QUACK_TICKS == 0 and app.root.state() == "normal" and not app.listening
+
+
+# The duck jumps and quacks until the alert is answered. Returns how high it is now.
+def jump(app):
+    if not app.alert:
+        return 0
+    if is_quack_due(app):
+        quack()
+    return hop_height(app.duck)
 
 
 # Reads AWS, so it runs on its own thread. The duck still says hello if that fails.
@@ -287,13 +332,15 @@ def tick(app):
     take(app.drafts, lambda draft: type_to_duck(app, *draft))
     if is_free(app):
         take(app.greetings, lambda text: say_hello(app, text))
-    if is_free(app) and app.greeted:
-        take(app.mailbox.mail, lambda message: show_mail(app, message))
+    if app.greeted and not app.alert:
+        take(app.mailbox.alerts, lambda message: start_alert(app, message))
+    if app.greeted and is_free(app):
+        show_next(app)
     app.duck.paused = app.duck.sitting or is_open(card(app))
     step(app.duck, max_x(app.root))
     frames = app.photos[(app.duck.action, app.duck.direction)]
     show(app.label, frames[frame_index(app.duck, len(frames))])
-    place(app.root, app.duck.x, app.duck.y)
+    place(app.root, app.duck.x, app.duck.y - jump(app))
     app.root.after(TICK_MS, tick, app)
 
 

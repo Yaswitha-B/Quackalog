@@ -9,7 +9,7 @@ from boto3.dynamodb.conditions import Key
 
 TEAM_INDEX = "team"
 CONNECTION_SECONDS = 2 * 60 * 60
-MAILBOX_SECONDS = 14 * 24 * 60 * 60
+CHAT_KINDS = {"chat", "broadcast", "alert", "push"}
 STATUSES = {"open", "in progress", "done", "stuck", "rejected"}
 
 table = boto3.resource("dynamodb").Table(os.environ["TABLE"])
@@ -102,13 +102,12 @@ def message(user_id, code, kind, text, **extra):
     return {"from": user_id, "code": code, "kind": kind, "text": text, "time": now(), **extra}
 
 
-# The duck deletes its mailbox rows when it collects them; `expires` is only a safety net.
+# Kept until the receiver's duck collects and deletes it.
 def put_in_mailbox(to, msg):
     table.put_item(Item={
         "pk": person_key(to),
         "sk": f"MSG#{msg['code']}#{msg['time']}",
         **msg,
-        "expires": expires_in(MAILBOX_SECONDS),
     })
 
 
@@ -158,17 +157,20 @@ def tell_status(client, user_id, code, body):
     return deliver_to_member(client, body["to"], msg)
 
 
-def broadcast(client, user_id, code, text):
-    for member in members(code):
-        if member != user_id:
-            deliver(client, member, message(user_id, code, "broadcast", text))
+def broadcast(client, msg):
+    for member in members(msg["code"]):
+        if member != msg["from"]:
+            deliver(client, member, msg)
     return response(200)
 
 
 def chat(client, user_id, code, body):
+    if body["kind"] not in CHAT_KINDS:
+        return response(400)
+    msg = message(user_id, code, body["kind"], body["text"], to=body["to"])
     if body["to"] == "team":
-        return broadcast(client, user_id, code, body["text"])
-    return deliver_to_member(client, body["to"], message(user_id, code, "chat", body["text"]))
+        return broadcast(client, msg)
+    return deliver_to_member(client, body["to"], msg)
 
 
 ACTIONS = {"task": give_task, "status": tell_status, "chat": chat}

@@ -8,6 +8,8 @@ How ducks on one team give each other tasks and talk, live.
 - A task is private: only the giver's and the assignee's ducks see it.
 - The assignee changes its status: `in progress`, `done`, `stuck` or `rejected`. The giver's duck is told, live or when it is next online.
 - Anyone can message one teammate (direct) or the whole team (broadcast).
+- A message shows who sent it and who it went to: `Asha (@team): standup moved to 6`, `Asha (@you): can you check my PR?`.
+- An alert is a message that can't wait. A task you gave that gets rejected also reaches you as an alert.
 
 ## Flow
 
@@ -57,14 +59,16 @@ The Lambda finds the sender and the team code from the connection, so a message 
 ```json
 {"action": "task", "to": "u-91bc", "task_id": "a1b2c3d4", "title": "Add join screen"}
 {"action": "status", "to": "u-7f3a", "task_id": "a1b2c3d4", "title": "Add join screen", "status": "done"}
-{"action": "chat", "to": "u-91bc", "text": "Lunch?"}
-{"action": "chat", "to": "team", "text": "Pushed the join screen"}
+{"action": "chat", "kind": "chat", "to": "u-91bc", "text": "Lunch?"}
+{"action": "chat", "kind": "broadcast", "to": "team", "text": "Standup moved to 6"}
+{"action": "chat", "kind": "alert", "to": "team", "text": "We need this by 5"}
 ```
 
 - `task_id` is 8 random hex characters made by the duck.
 - A to-do for yourself is never sent: it goes straight into your own list.
 - `to: "team"` is a broadcast: everyone on the team but the sender.
 - The receiver must be on the team.
+- Alerts and pushes use the `chat` action with their own `kind`, so AWS needs no new route for them.
 
 ## What a duck gets pushed
 
@@ -74,7 +78,27 @@ The same fields as a mailbox row:
 {"from": "u-7f3a", "code": "F75F05", "kind": "task", "task_id": "a1b2c3d4", "text": "Add join screen", "time": "2026-12-18T14:35:00Z"}
 ```
 
-`kind` is `chat`, `broadcast`, `task` or `status`.
+`kind` is `chat`, `broadcast`, `alert`, `push`, `task` or `status`. The first four also carry `to`.
+
+## Alerts
+
+- Send one with `@ravi alert we need this by 5` or `@team alert ...`.
+- The duck jumps, and quacks every 2.5 seconds, until you press OK or Reply. Closing the bubble any other way brings it back.
+- An alert comes before other mail. If another bubble is open, the duck starts jumping and the alert shows once you close that bubble.
+- It waits while the duck naps, and comes back after a restart if you never answered it.
+- A rejected task offers "Add to my to-do", which puts the task in your own list. Stuck is a normal message.
+
+## Logs
+
+| Command | What is in it |
+|---|---|
+| `duck log messages` | Direct messages, @team messages, and tasks marked stuck |
+| `duck log team-updates` | Pushes, and every other status change of a task you gave |
+| `duck log alerts` | Alerts, and tasks that were rejected |
+
+- An entry is unseen until you press a button on its bubble or open its log. Unseen ones are marked `new`.
+- A message already seen in its log doesn't open a bubble later. An alert that is already jumping still needs its OK.
+- New tasks are in no log: they are to-dos.
 
 ## Push alerts
 
@@ -82,7 +106,7 @@ Your duck tells the other ducks when you push. No GitHub webhook and no token.
 
 1. Every 5 seconds the duck reads git's own log of `origin`, in `.git/logs/refs/remotes/origin`. Git marks your pushes there as "update by push"; fetches look different.
 2. It reads the new commits' titles from `.git/objects`, so git itself need not be installed on Windows.
-3. It sends a normal broadcast: "Asha to the team: I pushed 2 commits to join-screen:" and the last 3 titles.
+3. It sends a `push` to the team: "Asha (@team): I pushed 2 commits to join-screen:" and the last 3 titles.
 4. The names of the changed files go at the end of that text, up to 200. This step needs git, on Windows or in WSL.
 5. The duck that gets it hides the list, and warns if you have uncommitted or unpushed changes in any of those files: "Careful, you're working on this too: src/app.py".
 
@@ -102,7 +126,7 @@ Full table in [db.md](db.md).
 - Broadcast receivers: query the index on `REPO#<code>`, `MEMBER#`.
 - Pushing: query `pk = PERSON#<to>`, `sk begins_with CONN#`.
 - Finding the sender: query the index on `CONN#<connectionId>`.
-- `expires` is a TTL, 2 hours ahead (API Gateway's longest connection), so rows from crashed ducks delete themselves. On a mailbox row it is 14 days.
+- `expires`, on connections only, is a TTL 2 hours ahead (API Gateway's longest connection), so rows from crashed ducks delete themselves.
 - A push to a dead connection fails with `GoneException`; the Lambda deletes that row.
 
 ## On the duck's side
@@ -122,6 +146,7 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 | `@ravi Lunch?` | Message to Ravi |
 | `@team Pushed the join screen` | Broadcast |
 | `@ravi task Add join screen` | Gives Ravi a task |
+| `@ravi alert We need this by 5` | Alert to Ravi, or to everyone with `@team` |
 | `@team task Pull main` | Gives each teammate their own copy of the task |
 | `@me task Write the docs` | Adds it to your own to-dos |
 
@@ -132,7 +157,7 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - An incoming task shows Done, Later, Stuck and Reject. Later keeps it open. A message shows Reply and OK.
 - Right-click, then To-dos, opens your list: your tasks, and the ones you gave. Tick the box when one is done, or pick a status. Only the person doing a task can change it; the giver's list follows.
 - New mail waits while another bubble is open or the duck naps.
-- A message is forgotten when you press a button on it. One you only closed comes back when the duck next starts.
+- A message counts as seen when you press a button on it. One you only closed comes back when the duck next starts.
 
 ## Where the code goes
 
@@ -140,7 +165,8 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - `quackalog/network/actions.py`: builds the messages a duck sends.
 - `quackalog/network/commands.py`: turns `@name` and `task @name` into actions.
 - `quackalog/network/mailbox.py`: everything the duck window needs: live messages, the mailbox and your to-dos. It reads the table through `store/`.
-- `quackalog/network/inbox.py`: the messages you have not answered yet, on your laptop.
+- `quackalog/network/logs.py`: every message that reached this laptop, which log it is in, and whether you have seen it.
+- `quackalog/cli/log.py`: `duck log`.
 - `quackalog/team/todos.py`: your to-dos, on your laptop.
 - `quackalog/brain/draft.py`: turns what you say into a command.
 - `quackalog/duck/mention.py`: the list that opens when you type @.

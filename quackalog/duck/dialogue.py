@@ -93,8 +93,8 @@ def show_entry(dialogue, visible):
         dialogue.entry.pack_forget()
 
 
-def show_choices(dialogue, text, buttons):
-    set_text(dialogue, "", text)
+def show_choices(dialogue, text, buttons, status=""):
+    set_text(dialogue, status, text)
     show_entry(dialogue, False)
     set_buttons(dialogue, buttons)
 

@@ -17,7 +17,7 @@ def tell_pushes(mailbox, repo_root):
     moves = origin_moves(repo_root)
     for push in pushes_after(moves, saved_push_time(repo_root)):
         text = describe_push(push.branch, pushed_titles(repo_root, push, moves))
-        mailbox.send(broadcast(with_files(text, pushed_files(repo_root, push, moves))))
+        mailbox.send(broadcast(with_files(text, pushed_files(repo_root, push, moves)), "push"))
         save_push_time(repo_root, push.time)
 
 

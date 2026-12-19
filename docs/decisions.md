@@ -30,7 +30,13 @@ Short answers, a short prompt, and the model stays loaded for 30 minutes after t
 So it doesn't clash with an Ollama you already run, for example in WSL. The duck starts it on port 11435 when needed.
 
 **Where do messages and to-dos live?**
-A message goes straight to a teammate's duck if it is online, and waits in DynamoDB only if it is not. To-dos, and messages you have not answered, are files on your laptop. See [db.md](db.md).
+A message goes straight to a teammate's duck if it is online, and waits in DynamoDB only if it is not. To-dos and received messages are files on your laptop. See [db.md](db.md).
+
+**What is an alert?**
+A message that can't wait: the duck jumps and quacks until you answer it. You send one with `@name alert ...`, and a rejected task becomes one for its giver. Stuck stays a normal message. See [network.md](network.md).
+
+**How do the logs know what is new?**
+Every message is saved once, with a seen mark. Pressing a button on its bubble, or opening its log with `duck log`, makes it seen. Welcome back counts the unseen ones.
 
 **Where will the journal live? (agreed, not built yet)**
 On your laptop only, in the duck's folder: one raw file per day, plus a weekly summary. The summary runs when the duck starts, or with `duck summarize`.

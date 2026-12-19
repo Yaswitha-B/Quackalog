@@ -1,7 +1,8 @@
 import random
 from dataclasses import dataclass
 
-from quackalog.duck.config import ANIMATION_ROWS, ANIMATION_SLOWDOWN, MAX_ACTION_TICKS, MIN_ACTION_TICKS, WALK_STEP
+from quackalog.duck.config import (ANIMATION_ROWS, ANIMATION_SLOWDOWN, HOP_HEIGHTS, MAX_ACTION_TICKS, MIN_ACTION_TICKS,
+                                   WALK_STEP)
 
 
 @dataclass
@@ -42,6 +43,10 @@ def step(duck, max_x):
     duck.ticks_left -= 1
     if duck.action == "walk":
         walk(duck, max_x)
+
+
+def hop_height(duck):
+    return HOP_HEIGHTS[duck.tick_count % len(HOP_HEIGHTS)]
 
 
 def frame_index(duck, frame_count):

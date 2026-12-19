@@ -7,8 +7,8 @@ from botocore.exceptions import BotoCoreError, ClientError
 from quackalog.core.background import in_thread
 from quackalog.git.git_info import require_repo
 from quackalog.network.actions import status, task
-from quackalog.network.inbox import dismiss, keep, waiting
 from quackalog.network.link import Link
+from quackalog.network.logs import all_messages, all_unseen, is_alert, keep, mark_seen
 from quackalog.network.push_files import with_warning
 from quackalog.store.db import delete, person_rows
 from quackalog.store.keys import message_prefix, person_key
@@ -30,20 +30,20 @@ def sent_by(message):
 
 # Everything the duck window needs from the network. Messages come live, or from
 # my mailbox in the team's table if I was offline; each is saved on this laptop
-# first, then shown through `mail`, and forgotten once it is answered.
+# first, then shown through `mail` or `alerts`, and marked seen once it is answered.
 class Mailbox:
     def __init__(self, user_id, code):
         self.user_id = user_id
         self.code = code
         self.mail = queue.Queue()
+        self.alerts = queue.Queue()
         self.seen = set()
         self.collected = threading.Event()
         self.link = Link(user_id, code, self.receive, self.collect)
 
     def start(self):
-        unanswered = waiting(self.code)
-        self.seen.update(map(sent_by, unanswered))
-        in_thread(self.show, unanswered)
+        self.seen.update(map(sent_by, all_messages(self.code)))
+        in_thread(self.show, self.unanswered())
         self.link.start()
 
     def people(self):
@@ -51,7 +51,8 @@ class Mailbox:
 
     def show(self, messages):
         for message in messages:
-            self.mail.put(with_warning(message, require_repo()))
+            inbox = self.alerts if is_alert(message) else self.mail
+            inbox.put(with_warning(message, require_repo()))
 
     def receive(self, message):
         if sent_by(message) in self.seen:
@@ -88,10 +89,19 @@ class Mailbox:
         self.collected.wait(COLLECT_SECONDS)
 
     def unanswered(self):
-        return waiting(self.code)
+        return all_unseen(self.code)
+
+    # False once `duck log` has shown it in a terminal.
+    def is_unanswered(self, message):
+        return sent_by(message) in map(sent_by, self.unanswered())
 
     def dismiss(self, message):
-        dismiss(self.code, message)
+        mark_seen(self.code, message)
+
+    # A task I gave was rejected, so I do it myself.
+    def take_back(self, message):
+        add_todo(self.code, new_todo(message["title"]))
+        self.dismiss(message)
 
     def send(self, action):
         self.link.send(action)

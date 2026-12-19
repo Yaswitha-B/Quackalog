@@ -12,7 +12,7 @@ In DynamoDB:
 
 On your laptop:
 5. What are my to-dos in this repo, and who gave them to me?
-6. Which messages have I not answered yet?
+6. Which messages have I got, and which have I not seen yet?
 7. What have I journaled in this repo?
 
 ## Decisions
@@ -26,8 +26,8 @@ It goes straight to their duck over the WebSocket, so storing it too would only 
 **Why one mailbox copy per teammate for a broadcast?**
 Each teammate collects and deletes their own copy, without tracking who has read it.
 
-**Why do mailbox rows expire after 14 days?**
-A safety net: if a duck never comes back, DynamoDB's TTL deletes its messages by itself.
+**How long does a mailbox row wait?**
+Until the receiver's duck collects it. There is no time limit for now. If rows ever pile up, the plan is a 100-day limit, using the table's TTL on `expires`.
 
 **Why are to-dos on the laptop?**
 Only their owner works from them. One list holds your own (marked self), the ones teammates gave you (marked with who), and a copy of each one you gave, so you can see how it is going. When you change a teammate's task, your duck sends the new status to the giver's duck.
@@ -60,7 +60,7 @@ On the laptop only, as raw daily files with a weekly summary. This is agreed but
 3. Query `pk = PERSON#them`, `sk begins_with CONN#`.
 4. Query `pk = PERSON#me`, `sk begins_with MSG#<code>#`, then delete each row once it is saved on the laptop.
 5. Read `todos-<code>.json`.
-6. Read `inbox-<code>.json`.
+6. Read `log-<code>.json` and `log-opened-<code>.json`.
 7. Not moved yet.
 
 ## Final structure
@@ -76,7 +76,7 @@ One DynamoDB table, `quackalog-person`, with one index, `team`.
 |---|---|---|---|
 | Profile | `PROFILE` | name, nickname, duck name, GitHub username, git emails, settings | |
 | Repo membership | `REPO#<code>` | role (solo, leader or member), git email used in this repo | `REPO#<code>` / `MEMBER#<userId>` |
-| Mailbox message | `MSG#<code>#<time>` | from, code, kind (chat, broadcast, task or status), text, time, task_id, title, expires (TTL, 14 days) | |
+| Mailbox message | `MSG#<code>#<time>` | from, code, kind (chat, broadcast, alert, push, task or status), to (a user id, or team), text, time, task_id, title | |
 | Open connection | `CONN#<connectionId>` | code, expires (TTL, 2 hours) | `CONN#<connectionId>` / `PERSON#<userId>` |
 
 ### Until the journal moves
@@ -95,14 +95,15 @@ In `~/.quackalog`, one file per team:
 | File | Holds | Fields |
 |---|---|---|
 | `todos-<code>.json` | Your to-dos | id, title, from and to (a user id, or self), name and to_name (what to show for them), status (open, in progress, done, stuck or rejected), changed (when the status last changed) |
-| `inbox-<code>.json` | Messages you have not answered yet | the message, plus the sender's name |
+| `log-<code>.json` | The last 500 messages that reached this laptop | the message, plus the sender's name, and seen |
+| `log-opened-<code>.json` | How far you have read each log with `duck log` | one time per log |
 
 ### Sample items
 
 ```json
 {"pk": "PERSON#u-7f3a", "sk": "PROFILE", "name": "Yaswitha", "nickname": "Yash", "duck_name": "Quackers", "github": "Yaswitha-B", "emails": ["yash@example.com", "yash@work.example.com"], "settings": {}}
 {"pk": "PERSON#u-7f3a", "sk": "REPO#F75F05", "role": "leader", "email": "yash@example.com", "gsi_pk": "REPO#F75F05", "gsi_sk": "MEMBER#u-7f3a"}
-{"pk": "PERSON#u-91bc", "sk": "MSG#F75F05#2026-12-18T14:35:00Z", "from": "u-7f3a", "code": "F75F05", "kind": "task", "text": "Add join screen", "task_id": "a1b2c3d4", "time": "2026-12-18T14:35:00Z", "expires": 1798813300}
+{"pk": "PERSON#u-91bc", "sk": "MSG#F75F05#2026-12-18T14:35:00Z", "from": "u-7f3a", "code": "F75F05", "kind": "task", "text": "Add join screen", "task_id": "a1b2c3d4", "time": "2026-12-18T14:35:00Z"}
 {"pk": "PERSON#u-91bc", "sk": "CONN#Xa1bCd=", "code": "F75F05", "expires": 1797616800, "gsi_pk": "CONN#Xa1bCd=", "gsi_sk": "PERSON#u-91bc"}
 ```
 

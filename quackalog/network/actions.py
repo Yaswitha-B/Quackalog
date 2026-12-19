@@ -11,9 +11,10 @@ def status(to, task_id, title, new_status):
     return {"action": "status", "to": to, "task_id": task_id, "title": title, "status": new_status}
 
 
-def chat(to, text):
-    return {"action": "chat", "to": to, "text": text}
+# `kind` says how the receiver's duck treats it: chat, broadcast, alert or push.
+def chat(to, text, kind="chat"):
+    return {"action": "chat", "to": to, "text": text, "kind": kind}
 
 
-def broadcast(text):
-    return chat(TEAM, text)
+def broadcast(text, kind="broadcast"):
+    return chat(TEAM, text, kind)
