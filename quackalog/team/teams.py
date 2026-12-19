@@ -22,6 +22,11 @@ def member_names(code):
     return {id_after(row["pk"]): get(row["pk"], PROFILE)["nickname"] for row in members(code)}
 
 
+# One word per person, as it is typed after an @.
+def handle(name):
+    return "".join(name.split())
+
+
 def ask_join_code():
     while True:
         code = (ask("Join code") or "").upper()

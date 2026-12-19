@@ -115,8 +115,16 @@ def show_thinking(dialogue):
     set_buttons(dialogue, [])
 
 
-def show_typing(dialogue, prompt, on_send, on_cancel):
+def fill_entry(entry, text):
+    entry.delete("1.0", "end")
+    entry.insert("1.0", text)
+
+
+# Without `text`, the box keeps what was typed before it was cancelled.
+def show_typing(dialogue, prompt, on_send, on_cancel, text=""):
     set_text(dialogue, "Ctrl+Enter to send", prompt)
+    if text:
+        fill_entry(dialogue.entry, text)
     show_entry(dialogue, True)
     dialogue.entry.bind("<Control-Return>", lambda event: send_typed(dialogue, on_send))
     set_buttons(dialogue, [("Cancel", on_cancel, False), ("Send", lambda: send_typed(dialogue, on_send), True)])

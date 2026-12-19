@@ -2,58 +2,61 @@ import re
 
 from websockets.exceptions import WebSocketException
 
-from quackalog.network.actions import TEAM, broadcast, chat, task
+from quackalog.network.actions import TEAM, broadcast, chat
 from quackalog.network.mailbox import AWS_ERRORS
+from quackalog.team.teams import handle
 
-# "@ravi lunch?", "@team pushed it" or "task @ravi Add join screen"
-COMMAND = re.compile(r"(task\s+)?@(\S+)\s+(.+)", re.IGNORECASE | re.DOTALL)
+# "@ravi lunch?", "@ravi task Add join screen", "@team pushed it" or "@team task Pull main"
+COMMAND = re.compile(r"@(\S+)\s+(task\s+)?(.+)", re.IGNORECASE | re.DOTALL)
 SEND_ERRORS = (ConnectionError, WebSocketException, *AWS_ERRORS)
 NOT_CONNECTED = "I can't reach your team right now, so nothing was sent. Try again in a moment?"
 
 
-def squash(name):
-    return "".join(name.lower().split())
-
-
 # An exact name wins; otherwise the start of a name is enough.
 def find_people(word, people):
-    names = {user_id: squash(name) for user_id, name in people.items()}
+    names = {user_id: handle(name).lower() for user_id, name in people.items()}
     exact = [user_id for user_id, name in names.items() if name == word]
     return exact or [user_id for user_id, name in names.items() if name.startswith(word)]
 
 
-def not_one_person(word, people):
-    return f"I can't tell who @{word} is. Your team: {', '.join(people.values())}."
+def teammates(mailbox):
+    return {user_id: name for user_id, name in mailbox.people().items() if user_id != mailbox.user_id}
+
+
+def mention_names(mailbox):
+    return [TEAM, *map(handle, mailbox.people().values())]
+
+
+# A team task is one task per teammate, so each one is done, stuck or rejected on its own.
+def to_team(mailbox, is_task, body):
+    if not is_task:
+        mailbox.send(broadcast(body))
+        return
+    for to, name in teammates(mailbox).items():
+        mailbox.give_task(to, name, body)
 
 
 def to_person(mailbox, is_task, word, body):
     people = mailbox.people()
     found = find_people(word, people)
     if len(found) != 1:
-        return not_one_person(word, people)
-    to, name = found[0], people[found[0]]
-    if is_task and to == mailbox.user_id:
-        mailbox.add_own_task(body)
-        return f"Added to your to-dos: {body}"
-    mailbox.send(task(to, body) if is_task else chat(to, body))
-    return f"Task given to {name}: {body}" if is_task else f"Sent to {name}."
+        return f"I can't tell who @{word} is. Your team: {', '.join(people.values())}."
+    if is_task:
+        mailbox.give_task(found[0], people[found[0]], body)
+    else:
+        mailbox.send(chat(found[0], body))
 
 
-def to_team(mailbox, body):
-    mailbox.send(broadcast(body))
-    return "Sent to the team."
+def is_command(text):
+    return COMMAND.fullmatch(text.strip()) is not None
 
 
-# Returns what the duck should say, or None when the text isn't a command.
+# Returns what went wrong, or None when it was sent.
 def run_command(mailbox, text):
-    match = COMMAND.fullmatch(text.strip())
-    if match is None:
-        return None
-    is_task, word, body = match[1], match[2].lower().rstrip(",:"), match[3]
+    word, is_task, body = COMMAND.fullmatch(text.strip()).groups()
+    word = word.lower().rstrip(",:")
     try:
-        if word == TEAM and not is_task:
-            return to_team(mailbox, body)
-        return to_person(mailbox, is_task, word, body)
+        return to_team(mailbox, is_task, body) if word == TEAM else to_person(mailbox, is_task, word, body)
     except SEND_ERRORS as error:
         print(f"Send failed: {error!r}")
         return NOT_CONNECTED

@@ -10,9 +10,18 @@ def todos_file(code):
     return f"todos-{code}.json"
 
 
-# `giver` is a user id and `giver_name` what to show; both are "self" for my own to-dos.
-def new_todo(title, giver=SELF, giver_name=SELF, todo_id=None):
-    return {"id": todo_id or secrets.token_hex(4), "title": title, "from": giver, "name": giver_name, "status": "open"}
+# `from` and `to` are user ids, `name` and `to_name` what to show for them. Each is "self" when it is me.
+def new_todo(title, todo_id=None, **people):
+    me = {"from": SELF, "name": SELF, "to": SELF, "to_name": SELF}
+    return {"id": todo_id or secrets.token_hex(4), "title": title, **me, **people, "status": "open"}
+
+
+def is_mine(todo):
+    return todo["to"] == SELF
+
+
+def all_todos(code):
+    return read_list(todos_file(code))
 
 
 # A task that arrives twice is kept once, with the status it already has.
@@ -26,7 +35,7 @@ def set_todo_status(code, todo_id, status):
 
 
 def unfinished_todos(code):
-    return [todo for todo in read_list(todos_file(code)) if todo["status"] in UNFINISHED]
+    return [todo for todo in all_todos(code) if is_mine(todo) and todo["status"] in UNFINISHED]
 
 
 def describe_todo(todo):

@@ -30,7 +30,7 @@ Each teammate collects and deletes their own copy, without tracking who has read
 A safety net: if a duck never comes back, DynamoDB's TTL deletes its messages by itself.
 
 **Why are to-dos on the laptop?**
-Only their owner works from them. One list holds your own (marked self) and the ones teammates gave you (marked with who). When you change a teammate's task, your duck sends the new status to the giver's duck.
+Only their owner works from them. One list holds your own (marked self), the ones teammates gave you (marked with who), and a copy of each one you gave, so you can see how it is going. When you change a teammate's task, your duck sends the new status to the giver's duck.
 
 **Why person-first (`pk` is the person)?**
 Most questions start with "my": my repos, my mailbox. One query on my `pk` answers them.
@@ -94,7 +94,7 @@ In `~/.quackalog`, one file per team:
 
 | File | Holds | Fields |
 |---|---|---|
-| `todos-<code>.json` | Your to-dos | id, title, from (a user id, or self), name, status (open, in progress, done, stuck or rejected) |
+| `todos-<code>.json` | Your to-dos | id, title, from and to (a user id, or self), name and to_name (what to show for them), status (open, in progress, done, stuck or rejected) |
 | `inbox-<code>.json` | Messages you have not answered yet | the message, plus the sender's name |
 
 ### Sample items
@@ -109,5 +109,5 @@ In `~/.quackalog`, one file per team:
 The same task in `todos-F75F05.json`, once it reaches the duck:
 
 ```json
-{"id": "a1b2c3d4", "title": "Add join screen", "from": "u-7f3a", "name": "Yash", "status": "open"}
+{"id": "a1b2c3d4", "title": "Add join screen", "from": "u-7f3a", "name": "Yash", "to": "self", "to_name": "self", "status": "open"}
 ```

@@ -6,14 +6,14 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from quackalog.core.background import in_thread
 from quackalog.git.git_info import require_repo
-from quackalog.network.actions import status
+from quackalog.network.actions import status, task
 from quackalog.network.inbox import dismiss, keep, waiting
 from quackalog.network.link import Link
 from quackalog.network.push_files import with_warning
 from quackalog.store.db import delete, person_rows
 from quackalog.store.keys import message_prefix, person_key
 from quackalog.team.teams import member_names
-from quackalog.team.todos import SELF, add_todo, new_todo, set_todo_status, unfinished_todos
+from quackalog.team.todos import SELF, add_todo, new_todo, set_todo_status
 
 AWS_ERRORS = (BotoCoreError, ClientError)
 ROW_ONLY = {"pk", "sk", "expires"}
@@ -59,7 +59,9 @@ class Mailbox:
         self.seen.add(sent_by(message))
         named = {**message, "name": self.name_of(message["from"])}
         if named["kind"] == "task":
-            add_todo(self.code, new_todo(named["text"], named["from"], named["name"], named["task_id"]))
+            add_todo(self.code, new_todo(named["text"], named["task_id"], **{"from": named["from"], "name": named["name"]}))
+        if named["kind"] == "status":
+            set_todo_status(self.code, named["task_id"], named["text"])
         keep(self.code, named)
         self.show([named])
 
@@ -88,26 +90,30 @@ class Mailbox:
     def unanswered(self):
         return waiting(self.code)
 
-    # Puts my unfinished to-dos in the mail again and says how many there are.
-    def load_tasks(self):
-        todos = unfinished_todos(self.code)
-        for todo in todos:
-            self.mail.put({"kind": "task", "text": todo["title"], "task_id": todo["id"],
-                           "from": todo["from"], "name": todo["name"]})
-        return len(todos)
-
     def dismiss(self, message):
         dismiss(self.code, message)
 
     def send(self, action):
         self.link.send(action)
 
-    def add_own_task(self, title):
-        add_todo(self.code, new_todo(title))
+    # A task I give is also kept here, so the to-do panel can show how it is going.
+    def give_task(self, to, name, title):
+        if to == self.user_id:
+            add_todo(self.code, new_todo(title))
+            return
+        action = task(to, title)
+        self.send(action)
+        add_todo(self.code, new_todo(title, action["task_id"], to=to, to_name=name))
 
     # Sent first, so a task is never done here while its giver thinks it is open.
+    def change_task(self, giver, task_id, title, new_status):
+        if giver != SELF:
+            self.send(status(giver, task_id, title, new_status))
+        set_todo_status(self.code, task_id, new_status)
+        self.dismiss({"kind": "task", "task_id": task_id})
+
     def answer_task(self, message, new_status):
-        if message["from"] != SELF:
-            self.send(status(message["from"], message["task_id"], message["text"], new_status))
-        set_todo_status(self.code, message["task_id"], new_status)
-        self.dismiss(message)
+        self.change_task(message["from"], message["task_id"], message["text"], new_status)
+
+    def change_todo(self, todo, new_status):
+        self.change_task(todo["from"], todo["id"], todo["title"], new_status)

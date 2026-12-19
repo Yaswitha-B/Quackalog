@@ -7,24 +7,24 @@ from quackalog.store.db import session
 OLLAMA_OPTIONS = {"num_ctx": OLLAMA_CONTEXT}
 
 
-def ollama_model():
+def ollama_model(**options):
     from strands.models.ollama import OllamaModel
     ensure_server()
     return OllamaModel(OLLAMA_HOST, model_id=OLLAMA_MODEL, max_tokens=MAX_REPLY_TOKENS,
-                       keep_alive=OLLAMA_KEEP_ALIVE, options=OLLAMA_OPTIONS)
+                       keep_alive=OLLAMA_KEEP_ALIVE, options=OLLAMA_OPTIONS, **options)
 
 
-def bedrock_model():
+def bedrock_model(**options):
     from strands.models import BedrockModel
-    return BedrockModel(boto_session=session(), model_id=BEDROCK_MODEL, max_tokens=MAX_REPLY_TOKENS)
+    return BedrockModel(boto_session=session(), model_id=BEDROCK_MODEL, max_tokens=MAX_REPLY_TOKENS, **options)
 
 
 # Switch with BRAIN in core/settings.py; the rest of the app doesn't change.
 MODELS = {"ollama": ollama_model, "bedrock": bedrock_model}
 
 
-def make_model():
-    return MODELS[BRAIN]()
+def make_model(**options):
+    return MODELS[BRAIN](**options)
 
 
 def ollama_client():

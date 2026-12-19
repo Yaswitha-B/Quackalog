@@ -2,34 +2,39 @@ import queue
 import sys
 from dataclasses import dataclass, field
 
+from quackalog.brain.draft import draft_command
+from quackalog.brain.respond import respond
 from quackalog.core.background import in_thread
 from quackalog.duck.card import close_card, is_open, layout_card, open_card
 from quackalog.duck.config import DUCK_NAME, DUCK_SIZE, NAP_MS, TICK_MS
 from quackalog.duck.dialogue import (make_dialogue, show_choices, show_listening, show_message, show_thinking,
                                      show_typing)
 from quackalog.duck.mail import mail_buttons, sentence
+from quackalog.duck.mention import MentionList
 from quackalog.duck.menu import bind_menu, make_menu
 from quackalog.duck.motion import Duck, frame_index, step
 from quackalog.duck.pointer import bind_pointer
-from quackalog.duck.reply import reply
 from quackalog.duck.sound import quack
 from quackalog.duck.sprites import load_animations
+from quackalog.duck.todo_panel import TodoPanel
 from quackalog.duck.voice import start_listening, stop_listening
 from quackalog.duck.welcome import welcome_back
 from quackalog.duck.window import make_label, make_window, place, show, to_photos, work_area_bottom
 from quackalog.git.git_info import require_repo
 from quackalog.network.actions import chat
-from quackalog.network.commands import NOT_CONNECTED, SEND_ERRORS
+from quackalog.network.commands import (NOT_CONNECTED, SEND_ERRORS, is_command, mention_names, run_command,
+                                        teammates)
 from quackalog.network.mailbox import Mailbox
 from quackalog.network.push_watch import watch_pushes
+from quackalog.team.todos import all_todos
 from quackalog.team.whose import whose
 
 GREETING = f"Quack! I'm {DUCK_NAME}. Click me to talk, double-click to type, drag me anywhere, right-click for more."
 NOT_HEARD = "Sorry, I didn't catch that. Click me and try again?"
 NO_VOICE = "I can't hear right now. Check your mic, or double-click me to type instead."
 NO_BRAIN = "Quack, my brain isn't answering right now. Try again in a moment?"
-PROMPT = "What's on your mind? Start with @name or @team to message, or task @name to give a task."
-NO_TASKS = "You have no open tasks. Quack!"
+PROMPT = "What's on your mind? Start with @name or @team to message, or add task: @name task ..."
+CONFIRM = "Shall I send this? Change anything you like first."
 
 
 @dataclass
@@ -43,6 +48,9 @@ class App:
     heard: queue.Queue = field(default_factory=queue.Queue)
     replies: queue.Queue = field(default_factory=queue.Queue)
     greetings: queue.Queue = field(default_factory=queue.Queue)
+    drafts: queue.Queue = field(default_factory=queue.Queue)
+    names: list = field(default_factory=list)
+    todos: TodoPanel = None
     listening: object = None
     greeted: bool = False
 
@@ -73,9 +81,14 @@ def say(app, text):
     present(app)
 
 
+# Words meant for a teammate come back as a command to confirm; anything else is for the brain.
 def reply_into(app, text):
     try:
-        app.replies.put(reply(text, app.mailbox))
+        draft = draft_command(text, teammates(app.mailbox).values())
+        if draft:
+            app.drafts.put((CONFIRM, draft))
+        else:
+            app.replies.put(respond(text))
     except Exception as error:
         print(f"Reply failed: {error}", file=sys.stderr)
         app.replies.put(NO_BRAIN)
@@ -88,8 +101,17 @@ def think(app, text):
     in_thread(reply_into, app, text)
 
 
+# A command that could not be sent comes back in the typing box, with the reason.
+def send_command(app, text):
+    problem = run_command(app.mailbox, text)
+    if problem:
+        app.drafts.put((problem, text))
+
+
 def answer(app, text):
-    if text:
+    if text and is_command(text):
+        close_and(app, send_command, app, text)
+    elif text:
         think(app, text)
     else:
         say(app, NOT_HEARD)
@@ -108,14 +130,24 @@ def stop_listen(app):
     present(app)
 
 
-def ask_for_text(app, prompt, on_send):
-    show_typing(app.dialogue, prompt, on_send, lambda: close(app))
+def ask_for_text(app, prompt, on_send, text=""):
+    show_typing(app.dialogue, prompt, on_send, lambda: close(app), text)
     present(app)
+
+
+# Names for the @ list. Read ahead on a worker thread, so typing never waits for AWS.
+def load_names(app):
+    app.names = mention_names(app.mailbox)
+
+
+def type_to_duck(app, prompt, text=""):
+    in_thread(over_network, app, load_names, app)
+    ask_for_text(app, prompt, lambda typed: answer(app, typed), text)
 
 
 def start_typing(app):
     if not app.listening:
-        ask_for_text(app, PROMPT, lambda text: answer(app, text))
+        type_to_duck(app, PROMPT)
 
 
 # Network work leaves the UI thread; only a failure needs a bubble.
@@ -158,9 +190,16 @@ def greet(app, repo_root):
     app.greetings.put(text or GREETING)
 
 
-def list_tasks(app):
-    if app.mailbox.load_tasks() == 0:
-        app.replies.put(NO_TASKS)
+def change_todo(app, todo, status):
+    in_thread(over_network, app, app.mailbox.change_todo, todo, status)
+
+
+def show_todos(app):
+    if app.todos and app.todos.is_open():
+        app.todos.lift()
+    else:
+        app.todos = TodoPanel(app.root, lambda: all_todos(app.mailbox.code),
+                              lambda todo, status: change_todo(app, todo, status))
 
 
 def on_click(app):
@@ -208,7 +247,8 @@ def nap(app):
 
 
 def menu_items(app):
-    return [("My tasks", lambda: close_and(app, list_tasks, app)),
+    return [("Type to me", lambda: start_typing(app)),
+            ("To-dos", lambda: show_todos(app)),
             ("", None),
             ("Sit here", lambda: sit_here(app)),
             ("Go to top", lambda: move_to(app, app.duck.x, 0)),
@@ -244,6 +284,7 @@ def is_free(app):
 def tick(app):
     take(app.heard, lambda text: on_heard(app, text))
     take(app.replies, lambda text: say(app, text))
+    take(app.drafts, lambda draft: type_to_duck(app, *draft))
     if is_free(app):
         take(app.greetings, lambda text: say_hello(app, text))
     if is_free(app) and app.greeted:
@@ -261,6 +302,7 @@ def make_app():
     app = App(root, make_label(root), to_photos(load_animations()),
               Duck(x=max_x(root) // 2, y=ground_y(root)), None, Mailbox(*whose()))
     app.dialogue = make_dialogue(root, lambda: on_escape(app))
+    MentionList(app.dialogue.entry, lambda: app.names)
     return app
 
 
@@ -276,5 +318,6 @@ def main():
     repo_root = require_repo()
     in_thread(watch_pushes, app.mailbox, repo_root)
     in_thread(greet, app, repo_root)
+    in_thread(over_network, app, load_names, app)
     tick(app)
     app.root.mainloop()

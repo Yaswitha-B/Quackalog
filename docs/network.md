@@ -121,12 +121,16 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 |---|---|
 | `@ravi Lunch?` | Message to Ravi |
 | `@team Pushed the join screen` | Broadcast |
-| `task @ravi Add join screen` | Gives Ravi a task |
-| `task @me Write the docs` | Adds it to your own to-dos |
+| `@ravi task Add join screen` | Gives Ravi a task |
+| `@team task Pull main` | Gives each teammate their own copy of the task |
+| `@me task Write the docs` | Adds it to your own to-dos |
 
-- These go to the team, not to the brain or your journal. They are matched by plain rules, so the AI never decides who gets a message.
+- These go to the team, not to the brain or your journal.
+- Typing @ lists your team. Pick with the arrows and Enter, or click.
+- Or just say it: "tell Ravi to add the join screen". The AI writes the command in the typing box. Nothing is sent until you press Send, and you can change it first.
+- A command that can't be sent comes back in the box with the reason.
 - An incoming task shows Done, Later, Stuck and Reject. Later keeps it open. A message shows Reply and OK.
-- Right-click, then My tasks, shows your unfinished tasks again.
+- Right-click, then To-dos, opens your list: your tasks, and the ones you gave. Tick the box when one is done, or pick a status. Only the person doing a task can change it; the giver's list follows.
 - New mail waits while another bubble is open or the duck naps.
 - A message is forgotten when you press a button on it. One you only closed comes back when the duck next starts.
 
@@ -138,6 +142,9 @@ Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if
 - `quackalog/network/mailbox.py`: everything the duck window needs: live messages, the mailbox and your to-dos. It reads the table through `store/`.
 - `quackalog/network/inbox.py`: the messages you have not answered yet, on your laptop.
 - `quackalog/team/todos.py`: your to-dos, on your laptop.
+- `quackalog/brain/draft.py`: turns what you say into a command.
+- `quackalog/duck/mention.py`: the list that opens when you type @.
+- `quackalog/duck/todo_panel.py`: the to-do list window.
 - `quackalog/duck/mail.py`: the words and buttons for each kind of message.
 - `quackalog/network/server/handler.py`: the Lambda. It uses boto3 inside AWS.
 - `quackalog/git/pushes.py`: finds your pushes and their commit titles in git's files.
