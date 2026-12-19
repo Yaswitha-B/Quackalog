@@ -48,9 +48,13 @@ def number(name, default):
     return int(value) if value.isdecimal() else wrong_setting(name, "a whole number", value)
 
 
-# Kept for the next run too, in the home folder's .env.
-def save_setting(name, value):
+# For this run only.
+def use_setting(name, value):
     os.environ[f"DUCK_{name}"] = value
+
+
+# For the next runs, in the home folder's .env.
+def save_setting(name, value):
     LOCAL_DIR.mkdir(exist_ok=True)
     with open(HOME_ENV, "a", encoding="utf-8") as file:
         file.write(f"\nDUCK_{name}={value}\n")

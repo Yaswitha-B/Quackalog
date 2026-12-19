@@ -1,11 +1,10 @@
-import sys
-
 from quackalog.team.ask import ask, choose
 from quackalog.git.git_info import git_user, github_owner, load_git_config, require_repo
 from quackalog.core.local_state import save_repo_code, saved_repo_code
-from quackalog.core.settings import network_url, save_setting
-from quackalog.network.wire import NETWORK_ERRORS
+from quackalog.core.settings import network_url, save_setting, use_setting
+from quackalog.network.wire import NETWORK_ERRORS, open_socket
 from quackalog.team.duck_name import ensure_duck_name
+from quackalog.team.online import online_or_exit
 from quackalog.team.profile import sign_in
 from quackalog.team.teams import create_team, join_team
 
@@ -25,10 +24,29 @@ def get_code(role, email):
     return join_team(email) if role == "member" else create_team(role, email)
 
 
+def answers():
+    try:
+        open_socket().close()
+        return True
+    except NETWORK_ERRORS as error:
+        print(f"That address didn't work: {error}")
+        return False
+
+
+# Saved only once it answers, so a typo is asked again.
+def ask_network():
+    address = ask("Your team's network address (wss://...)", "")
+    use_setting("NETWORK_URL", address)
+    if answers():
+        save_setting("NETWORK_URL", address)
+    else:
+        use_setting("NETWORK_URL", "")
+
+
 # An installed duck doesn't know where its team's network is, so the team leader shares the address with the code.
 def ensure_network():
     while not network_url():
-        save_setting("NETWORK_URL", ask("Your team's network address (wss://...)", ""))
+        ask_network()
 
 
 def set_up(root):
@@ -48,7 +66,4 @@ def set_up(root):
 
 
 def run_init():
-    try:
-        set_up(require_repo())
-    except NETWORK_ERRORS as error:
-        sys.exit(f"The team's network didn't work: {error}. Check DUCK_NETWORK_URL in your .env, then try again.")
+    online_or_exit(set_up, require_repo())

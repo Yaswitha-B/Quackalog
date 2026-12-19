@@ -4,6 +4,7 @@ from quackalog.core.local_state import save_duck_name, saved_duck_name, saved_to
 from quackalog.core.settings import DEFAULT_DUCK_NAME
 from quackalog.network.wire import ask_once
 from quackalog.team.ask import ask
+from quackalog.team.online import online_or_exit
 
 
 # The name lives on the profile (shared) and in ~/.quackalog (fast, offline).
@@ -20,5 +21,5 @@ def ensure_duck_name():
 def rename_duck(duck_name):
     if not saved_token():
         sys.exit("Run duck init first.")
-    store_duck_name(duck_name)
+    online_or_exit(store_duck_name, duck_name)
     print(f"Your duck is now called {duck_name}.")

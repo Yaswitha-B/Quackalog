@@ -1,4 +1,5 @@
 import argparse
+import sys
 
 from quackalog.cli.commits import show_commits
 from quackalog.cli.journal import JOURNAL_ARGUMENTS, show_journal
@@ -44,7 +45,10 @@ def make_parser():
 def main():
     details = vars(make_parser().parse_args())
     _, action, _ = COMMANDS[details.pop("command") or "help"]
-    action(**details)
+    try:
+        action(**details)
+    except (KeyboardInterrupt, EOFError):
+        sys.exit("\nStopped.")
 
 
 if __name__ == "__main__":
