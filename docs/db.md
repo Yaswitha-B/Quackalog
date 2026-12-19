@@ -71,7 +71,7 @@ On the laptop only, as one raw file per day for each team code. DynamoDB gets on
 One DynamoDB table, `quackalog-person`, with one index, `team`.
 
 - `pk` is always `PERSON#<userId>`.
-- `code` is the team code: 8 random letters and digits, made by the Lambda.
+- `code` is the team code: 8 random letters and digits, made by the Lambda. Someone who works alone gets a `solo-` code made on the laptop, which is never in DynamoDB.
 - `time` is an ISO-8601 UTC timestamp, so rows sort by time.
 - `from` always holds a user id.
 
@@ -89,9 +89,10 @@ In `~/.quackalog`, one file per team:
 
 | File | Holds | Fields |
 |---|---|---|
-| `todos-<code>.json` | Your to-dos | id, title, from and to (a user id, or self), name and to_name (what to show for them), status (open, in progress, done, stuck or rejected), changed (when the status last changed) |
+| `todos-<code>.json` | Your to-dos | id, title, from and to (a user id, or self), name and to_name (what to show for them), status (open, in progress, done, stuck or rejected), changed (when the status last changed), cleared (gone from the panel, still counted in the week) |
 | `log-<code>.json` | The last 500 messages that reached this laptop | the message, plus the sender's name, and seen |
 | `log-opened-<code>.json` | How far you have read each log with `duck log` | one time per log |
+| `decisions-<code>.json` | Decisions not shared with the team yet, such as ones made offline | a list of texts |
 | `summary-<code>.json` | The project summary the brain reads | text, upto (time of the last note covered) |
 
 Your journal is in `~/.quackalog/journals/<code>/`, as plain text you can open. Its dates and times are your laptop's own:
@@ -106,12 +107,12 @@ Your journal is in `~/.quackalog/journals/<code>/`, as plain text you can open. 
 
 ```json
 {"pk": "PERSON#u-7f3a", "sk": "PROFILE", "name": "Yaswitha", "nickname": "Yash", "duck_name": "Quackers", "github": "Yaswitha-B", "emails": ["yash@example.com", "yash@work.example.com"], "settings": {}}
-{"pk": "PERSON#u-7f3a", "sk": "REPO#F75F05", "role": "leader", "email": "yash@example.com", "gsi_pk": "REPO#F75F05", "gsi_sk": "MEMBER#u-7f3a"}
-{"pk": "PERSON#u-91bc", "sk": "MSG#F75F05#2026-12-18T14:35:00Z", "from": "u-7f3a", "code": "F75F05", "kind": "task", "text": "Add join screen", "task_id": "a1b2c3d4", "time": "2026-12-18T14:35:00Z"}
-{"pk": "PERSON#u-91bc", "sk": "CONN#Xa1bCd=", "code": "F75F05", "expires": 1797616800, "gsi_pk": "CONN#Xa1bCd=", "gsi_sk": "PERSON#u-91bc"}
+{"pk": "PERSON#u-7f3a", "sk": "REPO#F75FQ5KM", "role": "leader", "email": "yash@example.com", "gsi_pk": "REPO#F75FQ5KM", "gsi_sk": "MEMBER#u-7f3a"}
+{"pk": "PERSON#u-91bc", "sk": "MSG#F75FQ5KM#2026-12-18T14:35:00Z", "from": "u-7f3a", "code": "F75FQ5KM", "kind": "task", "text": "Add join screen", "task_id": "a1b2c3d4", "time": "2026-12-18T14:35:00Z"}
+{"pk": "PERSON#u-91bc", "sk": "CONN#Xa1bCd=", "code": "F75FQ5KM", "expires": 1797616800, "gsi_pk": "CONN#Xa1bCd=", "gsi_sk": "PERSON#u-91bc"}
 ```
 
-The same task in `todos-F75F05.json`, once it reaches the duck:
+The same task in `todos-F75FQ5KM.json`, once it reaches the duck:
 
 ```json
 {"id": "a1b2c3d4", "title": "Add join screen", "from": "u-7f3a", "name": "Yash", "to": "self", "to_name": "self", "status": "open", "changed": "2026-12-18T14:35:01.000000+00:00"}

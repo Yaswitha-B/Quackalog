@@ -1,6 +1,6 @@
 # References
 
-Every tool, library and asset we use that we did not write, with its license.
+Every tool, library, model and asset we use that we did not write, with its license.
 
 ## AI coding tools
 | Tool | Used for | Link |
@@ -10,20 +10,27 @@ Every tool, library and asset we use that we did not write, with its license.
 ## Libraries
 | Library | Used for | License | Link |
 |---|---|---|---|
-| tkinter (Python standard library) | Desktop duck window | Python Software Foundation License | https://docs.python.org/3/library/tkinter.html |
+| tkinter (Python standard library) | The duck, its bubbles and the to-do panel | Python Software Foundation License | https://docs.python.org/3/library/tkinter.html |
 | Pillow | Cuts the sprite sheet into frames and scales them | MIT-CMU | https://github.com/python-pillow/Pillow |
-| Textual | Terminal UI | MIT | https://github.com/Textualize/textual |
+| Strands Agents | Runs the duck's brain | Apache-2.0 | https://github.com/strands-agents/sdk-python |
+| ollama (Python) | Talks to the AI model on the laptop | MIT | https://github.com/ollama/ollama-python |
+| Pydantic | The shape of a drafted message or task | MIT | https://github.com/pydantic/pydantic |
+| faster-whisper | Turns your voice into text on the laptop | MIT | https://github.com/SYSTRAN/faster-whisper |
+| sounddevice | Reads the microphone | MIT | https://github.com/spatialaudio/python-sounddevice |
+| NumPy | Prepares the sound for faster-whisper | BSD-3-Clause and others | https://github.com/numpy/numpy |
+| websockets | The duck's live connection | BSD-3-Clause | https://github.com/python-websockets/websockets |
+| boto3 | The Lambda and the deploy scripts | Apache-2.0 | https://github.com/boto/boto3 |
+
+## Programs and AI models
+Downloaded by the person who installs the duck. They are not in this repo.
+
+| Name | Used for | License | Link |
+|---|---|---|---|
+| Ollama | Runs the AI model on the laptop | MIT | https://github.com/ollama/ollama |
+| Llama 3.2 3B (Meta) | The duck's brain. Built with Llama | Llama 3.2 Community License | https://ollama.com/library/llama3.2 |
+| Whisper base.en (OpenAI), converted for faster-whisper | Speech to text | MIT | https://huggingface.co/Systran/faster-whisper-base.en |
 
 ## Assets
 | Asset | Author | Used for | License | Link |
 |---|---|---|---|---|
-| Ducky 3 (32x32 sprite sheet: idle, walk, bounce) | CazBee | The duck | CC0 1.0 | https://caz-bee.itch.io/ducky-3 |
-
-## Considered, not chosen
-| Option | License | Why not |
-|---|---|---|
-| PySide6 (Qt) | LGPL-3.0 | Smoother transparency, but a large install; tkinter is enough for pixel art |
-| rich-pixels (duck inside the terminal) | MIT | The duck now roams the desktop instead; https://github.com/darrenburns/rich-pixels |
-| textual-image (Kitty/Sixel images) | LGPL-3.0 | Sixel needs Windows Terminal 1.22+, and VS Code's terminal is patchy |
-| Ducky (48x48: idle, walk) | CC0 1.0 | Ducky 3 has more moves (bounce); https://caz-bee.itch.io/ducky |
-| character spritesheet duck (OpenGameArt) | Not stated | No clear license, so we can't use it |
+| Ducky 3 (32x32 sprite sheet: idle, walk, bounce) | CazBee | The duck. We recoloured it yellow and added the winter clothes | CC0 1.0 | https://caz-bee.itch.io/ducky-3 |
