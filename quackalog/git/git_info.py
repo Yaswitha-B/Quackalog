@@ -14,8 +14,9 @@ def find_repo_root(start):
     return None
 
 
+# Resolved, so d:\repo and D:\Repo are the same repo, as they are for Windows.
 def require_repo():
-    root = find_repo_root(Path.cwd())
+    root = find_repo_root(Path.cwd().resolve())
     if root is None:
         sys.exit("Run this inside a git repo.")
     return root
