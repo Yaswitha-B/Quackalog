@@ -16,6 +16,7 @@ from quackalog.duck.talk import listen_bubble, load_names, on_heard
 from quackalog.duck.welcome import welcome_back
 from quackalog.duck.window import duck_area, make_label, make_window, place, show, to_photos, work_area
 from quackalog.git.git_info import require_repo
+from quackalog.journal.decisions import share_decisions
 from quackalog.network.mailbox import Mailbox
 from quackalog.network.push_watch import watch_pushes
 from quackalog.team.solo import is_solo
@@ -79,6 +80,12 @@ def tick(app):
     app.root.after(TICK_MS, tick, app)
 
 
+# Decisions made while offline go out once the duck is connected.
+def share_waiting_decisions(mailbox):
+    mailbox.link.connected.wait()
+    share_decisions(mailbox.ask, mailbox.code)
+
+
 # In the middle of the main monitor, on the taskbar.
 def make_duck():
     area = work_area(0, 0)
@@ -104,6 +111,7 @@ def main(on_ready):
     on_ready()
     app.mailbox.start()
     in_thread(watch_pushes, app.mailbox, require_repo())
+    in_thread(share_waiting_decisions, app.mailbox)
     in_thread(greet, app)
     load_names(app)
     tick(app)
