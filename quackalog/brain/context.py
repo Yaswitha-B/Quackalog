@@ -1,5 +1,6 @@
 import sys
 import time
+from dataclasses import dataclass
 from functools import cache
 
 from quackalog.brain.summary import saved_summary
@@ -8,28 +9,36 @@ from quackalog.core.settings import COMMITS_REFRESH_SECONDS, CONTEXT_ROWS
 from quackalog.core.text import clip, section
 from quackalog.git.git_info import load_git_config, origin_path, require_repo
 from quackalog.git.github import describe, recent_commits
-from quackalog.journal.journal import recent_entries
+from quackalog.journal.journal import matching_entries, recent_entries
 from quackalog.team.teams import members
 from quackalog.team.todos import describe_todo, unfinished_todos
 
 
 
-# Every source gets the same details: how to ask the team, the team code, and the people by id.
-def summary_lines(ask_team, code, people):
-    return [saved_summary(code).get("text", "")]
+# What every source gets. `people` holds each teammate by id.
+@dataclass(frozen=True)
+class Question:
+    ask_team: object
+    code: str
+    people: dict
+    text: str
 
 
-def team_lines(ask_team, code, people):
-    return [f"{person['name']}: {person['role']}" for person in people.values()]
+def summary_lines(question):
+    return [saved_summary(question.code).get("text", "")]
 
 
-def decision_lines(ask_team, code, people):
-    decisions = ask_team("decisions", limit=CONTEXT_ROWS)
-    return [f"{people[decision['id']]['name']}: {clip(decision['text'])}" for decision in decisions]
+def team_lines(question):
+    return [f"{person['name']}: {person['role']}" for person in question.people.values()]
 
 
-def task_lines(ask_team, code, people):
-    return [describe_todo(todo) for todo in unfinished_todos(code)[:CONTEXT_ROWS]]
+def decision_lines(question):
+    decisions = question.ask_team("decisions", limit=CONTEXT_ROWS)
+    return [f"{question.people[decision['id']]['name']}: {clip(decision['text'])}" for decision in decisions]
+
+
+def task_lines(question):
+    return [describe_todo(todo) for todo in unfinished_todos(question.code)[:CONTEXT_ROWS]]
 
 
 
@@ -44,12 +53,16 @@ def latest_commits():
     return read_commits(time.time() // COMMITS_REFRESH_SECONDS)
 
 
-def commit_lines(ask_team, code, people):
+def commit_lines(question):
     return [describe(commit) for commit in latest_commits()[:CONTEXT_ROWS]]
 
 
-def journal_lines(ask_team, code, people):
-    return [clip(row["text"]) for row in recent_entries(code)]
+def journal_lines(question):
+    return [clip(entry["text"]) for entry in recent_entries(question.code)]
+
+
+def found_lines(question):
+    return [clip(f"{entry['time'][:10]}: {entry['text']}") for entry in matching_entries(question.code, question.text)]
 
 
 SOURCES = {
@@ -59,6 +72,7 @@ SOURCES = {
     "The developer's unfinished to-dos": task_lines,
     "Commits in the last day": commit_lines,
     "The developer's latest notes, oldest first": journal_lines,
+    "Older notes about this": found_lines,
 }
 
 
@@ -77,7 +91,7 @@ def people_by_id(ask_team, user_id):
     return {**people, user_id: {**people[user_id], "name": "You"}} if people else {}
 
 
-def build_context(ask_team, user_id, code):
-    people = people_by_id(ask_team, user_id)
-    found = in_parallel(lambda source: read_source(source, ask_team, code, people), SOURCES.values())
+def build_context(ask_team, user_id, code, text):
+    question = Question(ask_team, code, people_by_id(ask_team, user_id), text)
+    found = in_parallel(lambda source: read_source(source, question), SOURCES.values())
     return "\n\n".join(section(title, lines) for title, lines in zip(SOURCES, found) if lines)

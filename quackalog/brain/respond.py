@@ -44,7 +44,7 @@ def save_thought(ask_team, code, text):
 # Called by the duck for each message. The context is read first, so it holds only earlier notes.
 def respond(ask_team, text):
     user_id, code = whose()
-    context = build_context(ask_team, user_id, code)
+    context = build_context(ask_team, user_id, code, text)
     shared = save_thought(ask_team, code, text)
     try:
         answer = ask(duck_name_or_default(), context, text)
