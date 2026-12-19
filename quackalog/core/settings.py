@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 LOCAL_DIR = Path.home() / ".quackalog"
@@ -31,6 +32,12 @@ def setting(name, default):
     return os.environ.get(f"DUCK_{name}", default)
 
 
+# The first option is the default. A typo stops the duck with a clear line.
+def choice(name, options):
+    value = setting(name, options[0])
+    return value if value in options else sys.exit(f"DUCK_{name} in your .env must be {' or '.join(options)}, not {value}.")
+
+
 # Kept for the next run too, in the home folder's .env.
 def save_setting(name, value):
     os.environ[f"DUCK_{name}"] = value
@@ -52,7 +59,7 @@ TEAM_INDEX = "team"
 DEFAULT_DUCK_NAME = "Duckie"
 
 # Brain: "ollama" runs a free model on this laptop; switch to "bedrock" once it's enabled.
-BRAIN = setting("BRAIN", "ollama")
+BRAIN = choice("BRAIN", ["ollama", "bedrock"])
 # Our own port, so an Ollama already running elsewhere (such as in WSL) does not clash.
 OLLAMA_HOST = setting("OLLAMA_HOST", "http://127.0.0.1:11435")
 # Too slow? Use "llama3.2:1b", then run `duck setup-brain`.

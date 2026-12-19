@@ -1,10 +1,10 @@
 import argparse
 
-from quackalog.brain.model import setup_brain
 from quackalog.cli.commits import show_commits
 from quackalog.cli.journal import JOURNAL_ARGUMENTS, show_journal
 from quackalog.cli.log import show_log
 from quackalog.cli.run import run
+from quackalog.cli.setup_brain import setup_brain
 from quackalog.cli.stop import stop
 from quackalog.cli.summarize import summarize
 from quackalog.team.duck_name import rename_duck

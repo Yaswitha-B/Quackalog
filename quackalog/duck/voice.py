@@ -1,13 +1,12 @@
 import queue
 import sys
-import threading
 from dataclasses import dataclass
 from functools import cache
 
 import numpy
 import sounddevice
-from faster_whisper import WhisperModel
 
+from quackalog.core.background import in_thread
 from quackalog.duck.config import CHUNK_FRAMES, SAMPLE_RATE, WHISPER_MODEL
 
 
@@ -21,8 +20,10 @@ class Listening:
     audio: queue.Queue
 
 
+# Imported here, so a laptop that can't run Whisper still gets a duck you can type to.
 @cache
 def load_model():
+    from faster_whisper import WhisperModel
     return WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
 
 
@@ -55,10 +56,17 @@ def open_mic(audio):
     return mic
 
 
+# None when there is no mic to listen with.
 def start_listening(heard):
     audio = queue.Queue()
-    threading.Thread(target=transcribe_into, args=(audio, heard), daemon=True).start()
-    return Listening(open_mic(audio), audio)
+    try:
+        mic = open_mic(audio)
+    except sounddevice.PortAudioError as error:
+        print(f"No mic: {error}", file=sys.stderr)
+        heard.put(None)
+        return None
+    in_thread(transcribe_into, audio, heard)
+    return Listening(mic, audio)
 
 
 def stop_listening(listening):

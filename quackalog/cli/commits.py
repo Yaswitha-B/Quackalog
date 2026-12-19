@@ -1,5 +1,5 @@
 import sys
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 
 from quackalog.git.git_info import load_git_config, origin_path, require_repo
 from quackalog.git.github import describe, recent_commits
@@ -10,6 +10,8 @@ def fetch_commits(repo_path):
         return recent_commits(repo_path)
     except HTTPError as error:
         sys.exit(f"GitHub answered {error.code}. If the repo is private, set GITHUB_TOKEN.")
+    except (URLError, TimeoutError):
+        sys.exit("I can't reach GitHub. Are you online?")
 
 
 def show_commits():

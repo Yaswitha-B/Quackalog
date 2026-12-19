@@ -121,8 +121,9 @@ def answer(app, text):
 
 def start_listen(app):
     app.listening = start_listening(app.heard)
-    show_listening(app.dialogue, lambda: stop_listen(app))
-    present(app)
+    if app.listening:
+        show_listening(app.dialogue, lambda: stop_listen(app))
+        present(app)
 
 
 def stop_listen(app):

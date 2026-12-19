@@ -23,9 +23,10 @@ def require_repo():
 
 # Reads git's config files directly, so git itself need not be installed.
 # Later files win, so the repo's own config overrides the global one.
+# Git allows names without a value, and a plain % in a value.
 def load_git_config(repo_root):
-    config = configparser.ConfigParser(strict=False)
-    config.read([Path.home() / ".gitconfig", repo_root / ".git" / "config"])
+    config = configparser.ConfigParser(strict=False, allow_no_value=True, interpolation=None)
+    config.read([Path.home() / ".gitconfig", repo_root / ".git" / "config"], encoding="utf-8-sig")
     return config
 
 
@@ -35,7 +36,8 @@ def wsl_git_value(key):
 
 
 def user_value(config, key):
-    return config.get("user", key, fallback=None) or wsl_git_value(f"user.{key}")
+    value = config.get("user", key, fallback=None) or wsl_git_value(f"user.{key}")
+    return value and value.strip('"')
 
 
 def git_user(config):

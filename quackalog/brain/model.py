@@ -39,7 +39,5 @@ def warm_up():
         ollama_client().generate(OLLAMA_MODEL, keep_alive=OLLAMA_KEEP_ALIVE, options=OLLAMA_OPTIONS)
 
 
-def setup_brain():
-    print(f"Downloading {OLLAMA_MODEL}. This can take a few minutes.")
+def download_model():
     ollama_client().pull(OLLAMA_MODEL)
-    print("The brain is ready.")

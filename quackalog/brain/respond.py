@@ -14,11 +14,11 @@ NOTE_SAVED = "Your note is saved."
 
 def explain(error):
     if isinstance(error, FileNotFoundError):
-        return "Ollama isn't installed. Get it from ollama.com, then run: duck setup-brain"
+        return "Ollama isn't installed. Get it from ollama.com, then run: duck setup-brain."
     if isinstance(error, ConnectionError):
         return "Ollama isn't running and I couldn't start it."
     if getattr(error, "status_code", None) == 404:
-        return "my model isn't downloaded yet. Run: duck setup-brain"
+        return "my model isn't downloaded yet. Run: duck setup-brain."
     return f"my brain hit a problem ({type(error).__name__})."
 
 
