@@ -25,14 +25,16 @@ Later, if time allows: voice, think mode, flowcharts.
 
 ## Structure
 One package, `quackalog/`, with one folder per job:
-- `cli/`: the `duck` commands (`init`, `run`, `commits`, `help`, `add-team-index`).
+- `cli/`: the `duck` commands (`init`, `run`, `stop`, `rename`, `commits`, `setup-brain`, `help`, `add-team-index`).
 - `team/`: sign-in, profile, team create and join, terminal questions.
 - `store/`: DynamoDB keys, reads and writes, table setup. Only this folder touches AWS.
 - `git/`: git config and the GitHub API.
 - `duck/`: the desktop duck (window, sprites, motion, dialogue box).
+- `journal/`: saves and reads what you tell the duck.
+- `brain/`: the AI (Strands Agents), its context and the project summary.
 - `core/`: settings, hashing, local state, the one-duck lock.
 
-Install with `pip install -r requirements.txt`, then `duck init` and `duck run` in a repo. Later folders: `brain/` (Bedrock) and `network/` (duckling messages).
+Install with `pip install -r requirements.txt`, then `duck init` and `duck run` in a repo. Later folder: `network/` (duckling messages).
 
 ## Coding rules
 - Every line of code is simple.

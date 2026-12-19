@@ -1,5 +1,6 @@
 import argparse
 
+from quackalog.brain.model import setup_brain
 from quackalog.cli.commits import show_commits
 from quackalog.cli.run import run
 from quackalog.cli.stop import stop
@@ -14,6 +15,7 @@ COMMANDS = {
     "stop": ("Stop the duck for this repo.", stop, []),
     "rename": ("Give your duck a new name: duck rename <name>", rename_duck, ["name"]),
     "commits": ("Show this repo's GitHub commits from the last 24 hours.", show_commits, []),
+    "setup-brain": ("Download the duck's local AI model (one-time setup).", setup_brain, []),
     "help": ("Show this list.", None, []),
     "add-team-index": ("Add the team index to the DynamoDB table (one-time setup).", add_team_index, []),
 }

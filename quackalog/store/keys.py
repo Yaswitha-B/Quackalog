@@ -1,9 +1,14 @@
 PROFILE = "PROFILE"
 MEMBER = "MEMBER#"
+DECISION = "DECISION#"
 
 
 def person_key(user_id):
     return f"PERSON#{user_id}"
+
+
+def id_after(key):
+    return key.split("#", 1)[1]
 
 
 def repo_key(code):
@@ -18,5 +23,13 @@ def journal_prefix(code):
     return f"JOURNAL#{code}#"
 
 
+def task_prefix(code):
+    return f"TASK#{code}#"
+
+
+def summary_key(code):
+    return f"SUMMARY#{code}"
+
+
 def decision_key(time):
-    return f"DECISION#{time}"
+    return f"{DECISION}{time}"

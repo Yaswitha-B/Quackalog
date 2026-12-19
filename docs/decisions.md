@@ -23,8 +23,17 @@ So nothing lands in teammates' git. `~` is the home folder on both Windows and L
 **Which AI does the duck use?**
 Strands Agents, AWS's open-source agent library. It runs a free local model through Ollama now, and switches to Bedrock by changing `BRAIN` in `core/settings.py`. The brain is called only when you send the duck a message.
 
+**How are replies kept quick on a laptop?**
+Short answers, a short prompt, and the model stays loaded for 30 minutes after the last message. If it is still slow, set `OLLAMA_MODEL` to `llama3.2:1b`.
+
+**Why does the duck run Ollama on its own port?**
+So it doesn't clash with an Ollama you already run, for example in WSL. The duck starts it on port 11435 when needed.
+
 **What goes in the journal?**
-Everything you tell the duck, saved to DynamoDB for this repo. Messages starting with "decided", "decision:", "we will" or "let's go with" are saved as decisions, which teammates can see. The duck answers using your last 20 entries.
+Everything you tell the duck, saved to DynamoDB for this repo. Messages starting with "decided", "decision:", "we will" or "let's go with" are saved as decisions, which teammates can see.
+
+**What does the brain know when it answers?**
+Your project summary, the team and roles, the latest decisions, your unfinished tasks, the last day's commits and your last 5 notes. Each source is one function in `brain/context.py`, and one that fails is skipped.
 
 **How is there only one duck per repo?**
 `duck run` takes an OS file lock and holds it while the duck runs. The OS frees it when the duck stops, even on a crash.

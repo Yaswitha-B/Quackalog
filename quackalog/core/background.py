@@ -13,17 +13,21 @@ def background_python():
     return str(pythonw) if pythonw.exists() else sys.executable
 
 
-# Detached, so the terminal is free and closing it doesn't stop the duck.
+# Runs without a window, so the terminal is free and closing it doesn't stop the duck.
 # Output goes to ~/.quackalog/duck.log, since there is no terminal to show it.
-def spawn(module, cwd):
+def spawn(command, **options):
     LOCAL_DIR.mkdir(exist_ok=True)
     log = open(LOG_FILE, "a")
     subprocess.Popen(
-        [background_python(), "-m", module],
-        cwd=cwd,
+        command,
         stdin=subprocess.DEVNULL,
         stdout=log,
         stderr=log,
-        creationflags=getattr(subprocess, "DETACHED_PROCESS", 0),
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         start_new_session=True,
+        **options,
     )
+
+
+def spawn_module(module, cwd):
+    spawn([background_python(), "-m", module], cwd=cwd)

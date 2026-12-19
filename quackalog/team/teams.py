@@ -1,6 +1,6 @@
 from quackalog.team.ask import ask
-from quackalog.store.keys import MEMBER, member_key, person_key, repo_key
-from quackalog.store.db import put, team_rows
+from quackalog.store.keys import MEMBER, PROFILE, id_after, member_key, person_key, repo_key
+from quackalog.store.db import get, put, team_rows
 
 
 def membership(user_id, code, role, email):
@@ -16,6 +16,10 @@ def membership(user_id, code, role, email):
 
 def members(code):
     return team_rows(repo_key(code), MEMBER)
+
+
+def member_names(code):
+    return {id_after(row["pk"]): get(row["pk"], PROFILE)["nickname"] for row in members(code)}
 
 
 def ask_join_code():

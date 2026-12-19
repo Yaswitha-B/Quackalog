@@ -15,12 +15,22 @@ def table():
     return session().resource("dynamodb").Table(TABLE)
 
 
+# Tables can't be shared between threads, but their client can, and the brain reads in parallel.
+def call(action, **details):
+    return getattr(table().meta.client, action)(TableName=TABLE, **details)
+
+
 def put(item):
-    table().put_item(Item=item)
+    call("put_item", Item=item)
+
+
+def get(pk, sk):
+    return call("get_item", Key={"pk": pk, "sk": sk}).get("Item")
 
 
 def update(pk, sk, expression, field, value):
-    table().update_item(
+    call(
+        "update_item",
         Key={"pk": pk, "sk": sk},
         UpdateExpression=expression,
         ExpressionAttributeNames={"#field": field},
@@ -37,16 +47,22 @@ def set_field(pk, sk, field, value):
 
 
 def query(condition, **options):
-    return table().query(KeyConditionExpression=condition, **options)["Items"]
+    return call("query", KeyConditionExpression=condition, **options)["Items"]
+
+
+# Options for a query that wants only the last few rows.
+def newest(limit):
+    return {"ScanIndexForward": False, "Limit": limit}
 
 
 def person_rows(pk, prefix, **options):
     return query(Key("pk").eq(pk) & Key("sk").begins_with(prefix), **options)
 
 
-def newest_person_rows(pk, prefix, limit):
-    return person_rows(pk, prefix, ScanIndexForward=False, Limit=limit)
+# A space sorts before every character used in our keys, so `after` itself is left out.
+def person_rows_after(pk, prefix, after):
+    return query(Key("pk").eq(pk) & Key("sk").between(f"{after or prefix} ", f"{prefix}~"))
 
 
-def team_rows(gsi_pk, prefix):
-    return query(Key("gsi_pk").eq(gsi_pk) & Key("gsi_sk").begins_with(prefix), IndexName=TEAM_INDEX)
+def team_rows(gsi_pk, prefix, **options):
+    return query(Key("gsi_pk").eq(gsi_pk) & Key("gsi_sk").begins_with(prefix), IndexName=TEAM_INDEX, **options)

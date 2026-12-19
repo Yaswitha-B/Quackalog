@@ -6,6 +6,7 @@ from urllib.request import Request, urlopen
 
 API = "https://api.github.com"
 LOOKBACK_HOURS = 24
+TIMEOUT_SECONDS = 5
 
 
 # A token is needed for private repos: set GITHUB_TOKEN (read-only is enough).
@@ -16,7 +17,7 @@ def headers():
 
 
 def get_json(path, params):
-    with urlopen(Request(f"{API}{path}?{urlencode(params)}", headers=headers())) as response:
+    with urlopen(Request(f"{API}{path}?{urlencode(params)}", headers=headers()), timeout=TIMEOUT_SECONDS) as response:
         return json.load(response)
 
 
