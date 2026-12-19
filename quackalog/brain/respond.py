@@ -32,20 +32,20 @@ def get_ready():
 
 
 # Every note stays on the laptop. Only a decision is also shared, on its own thread, and the person is told.
-def save_thought(ask_team, code, text):
+def save_thought(ask_team, tell, code, text):
     save_note(code, text)
     if is_solo(code) or not is_decision(text):
         return ""
     queue_decision(code, text)
-    in_thread(share_decisions, ask_team, code)
+    in_thread(share_decisions, ask_team, tell, code)
     return SHARED
 
 
 # Called by the duck for each message. The context is read first, so it holds only earlier notes.
-def respond(ask_team, text):
+def respond(ask_team, tell, text):
     user_id, code = whose()
     context = build_context(ask_team, user_id, code, text)
-    shared = save_thought(ask_team, code, text)
+    shared = save_thought(ask_team, tell, code, text)
     try:
         answer = ask(duck_name_or_default(), context, text)
     except Exception as error:  # the duck should never crash because the model is down

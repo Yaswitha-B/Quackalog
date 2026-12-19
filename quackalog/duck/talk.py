@@ -28,7 +28,7 @@ def reply_into(app, text):
         if draft:
             app.drafts.put((CONFIRM, partial(answer, app), draft))
         else:
-            app.replies.put(respond(partial(ask_if_online, app), text))
+            app.replies.put(respond(partial(ask_if_online, app), app.problems.put, text))
     except Exception as error:
         print(f"Reply failed: {error}", file=sys.stderr)
         app.replies.put(NO_BRAIN)
