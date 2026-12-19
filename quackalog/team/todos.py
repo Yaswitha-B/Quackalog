@@ -40,6 +40,16 @@ def set_todo_status(code, todo_id, status):
                 lambda todos: [{**todo, **change} if todo["id"] == todo_id else todo for todo in todos])
 
 
+# Cleared to-dos leave the list but stay in the file, because `duck summarize` still counts them.
+def clear_finished(code):
+    change_list(todos_file(code), lambda todos: [
+        todo if todo["status"] in UNFINISHED else {**todo, "cleared": True} for todo in todos])
+
+
+def listed_todos(code):
+    return [todo for todo in all_todos(code) if not todo.get("cleared")]
+
+
 def unfinished_todos(code):
     return [todo for todo in all_todos(code) if is_mine(todo) and todo["status"] in UNFINISHED]
 

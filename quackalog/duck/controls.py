@@ -14,7 +14,7 @@ from quackalog.duck.window import duck_area, place
 from quackalog.journal.journal import raw_notes
 from quackalog.network.logs import MESSAGES, TEAM_UPDATES, log_entries, mark_log_seen
 from quackalog.team.sentences import log_line
-from quackalog.team.todos import all_todos
+from quackalog.team.todos import add_todo, clear_finished, listed_todos, new_todo
 
 NO_NOTES = "No notes yet. Click me and tell me what you're working on."
 HELP = ["Click me to talk, and again when you've finished. Esc cancels.",
@@ -107,8 +107,11 @@ def show_todos(app):
     if app.todos and app.todos.is_open():
         app.todos.lift()
     else:
-        app.todos = TodoPanel(app.root, lambda: all_todos(app.mailbox.code),
-                              lambda todo, status: change_todo(app, todo, status))
+        code = app.mailbox.code
+        app.todos = TodoPanel(app.root, read_todos=lambda: listed_todos(code),
+                              on_status=lambda todo, status: change_todo(app, todo, status),
+                              on_add=lambda title: add_todo(code, new_todo(title)),
+                              on_clear=lambda: clear_finished(code))
 
 
 def menu_items(app):

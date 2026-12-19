@@ -1,12 +1,13 @@
 import tkinter as tk
 
-from quackalog.duck.config import (ACCENT, ACCENT_INK, BORDER, CHECKBOX_FONT, HINT_FONT, MUTED, SURFACE, SURFACE_RAISED,
-                                   TEXT, TEXT_FONT, TODO_PANEL_SIZE, TODO_REFRESH_MS, TODO_WRAP)
+from quackalog.duck.config import (ACCENT, ACCENT_INK, BORDER, CHECKBOX_FONT, HINT_FONT, INPUT_BG, MUTED, SURFACE,
+                                   SURFACE_RAISED, TEXT, TEXT_FONT, TODO_PANEL_SIZE, TODO_REFRESH_MS, TODO_WRAP)
+from quackalog.duck.dialogue import make_button
 from quackalog.duck.menu import make_menu
 from quackalog.team.todos import SELF, STATUS_LABELS, UNFINISHED, is_mine
 
 TITLE = "To-dos"
-EMPTY = "No to-dos yet. Quack!"
+EMPTY = "No to-dos yet. Add one below. Quack!"
 CLOSED = set(STATUS_LABELS) - UNFINISHED
 
 
@@ -39,17 +40,41 @@ def make_scroll_area(window):
 # The list of to-dos in its own window. It reads them again every second, so a
 # status that comes in from a teammate's duck shows up while the panel is open.
 class TodoPanel:
-    def __init__(self, root, read_todos, on_status):
+    def __init__(self, root, read_todos, on_status, on_add, on_clear):
         self.read_todos = read_todos
         self.on_status = on_status
+        self.on_add = on_add
+        self.on_clear = on_clear
         self.shown = None
         self.root = root
         self.window = tk.Toplevel(root, bg=SURFACE)
         self.window.title(TITLE)
         self.window.geometry(TODO_PANEL_SIZE)
         self.window.attributes("-topmost", True)
+        self.draw_footer()
         self.rows = make_scroll_area(self.window)
         self.refresh()
+
+    # Packed before the list, so it keeps its place at the bottom.
+    def draw_footer(self):
+        footer = tk.Frame(self.window, bg=SURFACE)
+        footer.pack(side="bottom", fill="x", padx=12, pady=12)
+        make_button(footer, "Clear finished", self.clear, False)
+        make_button(footer, "Add", self.add, True)
+        self.entry = tk.Entry(footer, font=TEXT_FONT, bg=INPUT_BG, fg=TEXT, insertbackground=TEXT, relief="flat")
+        self.entry.pack(side="left", fill="both", expand=True)
+        self.entry.bind("<Return>", lambda event: self.add())
+
+    def add(self):
+        title = self.entry.get().strip()
+        if title:
+            self.on_add(title)
+            self.entry.delete(0, "end")
+            self.show_latest()
+
+    def clear(self):
+        self.on_clear()
+        self.show_latest()
 
     def is_open(self):
         return self.window.winfo_exists()
@@ -58,12 +83,14 @@ class TodoPanel:
         self.window.lift()
 
     def refresh(self):
-        if not self.is_open():
-            return
+        if self.is_open():
+            self.show_latest()
+            self.root.after(TODO_REFRESH_MS, self.refresh)
+
+    def show_latest(self):
         todos = closed_last(self.read_todos())
         if todos != self.shown:
             self.draw(todos)
-        self.root.after(TODO_REFRESH_MS, self.refresh)
 
     def draw(self, todos):
         self.shown = todos
