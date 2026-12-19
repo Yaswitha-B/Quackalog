@@ -4,6 +4,7 @@ AWS_PROFILE = "default"
 AWS_REGION = "ap-southeast-2"
 TABLE = "quackalog-person"
 TEAM_INDEX = "team"
+NETWORK_URL = "wss://f08pmaeom8.execute-api.ap-southeast-2.amazonaws.com/prod"
 
 LOCAL_DIR = Path.home() / ".quackalog"
 DEFAULT_DUCK_NAME = "Duckie"
