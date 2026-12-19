@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
 
+from quackalog.core.background import in_thread
 from quackalog.core.settings import NETWORK_URL
 
 RETRY_SECONDS = 5
@@ -17,16 +18,17 @@ def connect_url(user_id, code):
 
 # One duck's live connection. It runs on its own thread and reconnects when
 # the socket drops (API Gateway closes every connection after 2 hours).
-# on_message is called on that thread, so a UI must hand over to its own.
+# Both callbacks run on that thread, so a UI must hand over to its own.
 class Link:
-    def __init__(self, user_id, code, on_message):
+    def __init__(self, user_id, code, on_message, on_connect=lambda: None):
         self.url = connect_url(user_id, code)
         self.on_message = on_message
+        self.on_connect = on_connect
         self.socket = None
         self.connected = threading.Event()
 
     def start(self):
-        threading.Thread(target=self.run, daemon=True).start()
+        in_thread(self.run)
 
     def run(self):
         while True:
@@ -40,6 +42,7 @@ class Link:
         with connect(self.url) as self.socket:
             self.connected.set()
             try:
+                self.on_connect()
                 for raw in self.socket:
                     self.receive(json.loads(raw))
             finally:

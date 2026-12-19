@@ -5,10 +5,10 @@ from quackalog.brain.agent import ask
 from quackalog.brain.context import build_context
 from quackalog.brain.model import warm_up
 from quackalog.brain.summary import refresh_summary
-from quackalog.core.local_state import saved_duck_name, saved_repo_code, saved_user_id
+from quackalog.core.local_state import saved_duck_name
 from quackalog.core.settings import DEFAULT_DUCK_NAME
-from quackalog.git.git_info import require_repo
 from quackalog.journal.journal import add_entry
+from quackalog.team.whose import whose
 
 NOTE_SAVED = "Your note is saved."
 
@@ -21,10 +21,6 @@ def explain(error):
     if getattr(error, "status_code", None) == 404:
         return "my model isn't downloaded yet. Run: duck setup-brain"
     return f"my brain hit a problem ({type(error).__name__})."
-
-
-def whose():
-    return saved_user_id(), saved_repo_code(require_repo())
 
 
 # Run when the duck starts, so the first answer doesn't wait for AWS, GitHub or the model to load.

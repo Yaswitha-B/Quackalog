@@ -1,11 +1,13 @@
 import queue
 import sys
-import threading
 from dataclasses import dataclass, field
 
+from quackalog.core.background import in_thread
 from quackalog.duck.card import close_card, is_open, layout_card, open_card
 from quackalog.duck.config import DUCK_NAME, DUCK_SIZE, NAP_MS, TICK_MS
-from quackalog.duck.dialogue import make_dialogue, show_listening, show_message, show_thinking, show_typing
+from quackalog.duck.dialogue import (make_dialogue, show_choices, show_listening, show_message, show_thinking,
+                                     show_typing)
+from quackalog.duck.mail import mail_buttons, sentence
 from quackalog.duck.menu import bind_menu, make_menu
 from quackalog.duck.motion import Duck, frame_index, step
 from quackalog.duck.pointer import bind_pointer
@@ -14,11 +16,17 @@ from quackalog.duck.sound import quack
 from quackalog.duck.sprites import load_animations
 from quackalog.duck.voice import start_listening, stop_listening
 from quackalog.duck.window import make_label, make_window, place, show, to_photos, work_area_bottom
+from quackalog.network.actions import chat
+from quackalog.network.commands import NOT_CONNECTED, SEND_ERRORS
+from quackalog.network.mailbox import Mailbox
+from quackalog.team.whose import whose
 
 GREETING = f"Quack! I'm {DUCK_NAME}. Click me to talk, double-click to type, drag me anywhere, right-click for more."
 NOT_HEARD = "Sorry, I didn't catch that. Click me and try again?"
 NO_VOICE = "I can't hear right now. Check your mic, or double-click me to type instead."
 NO_BRAIN = "Quack, my brain isn't answering right now. Try again in a moment?"
+PROMPT = "What's on your mind? Start with @name or @team to message, or task @name to give a task."
+NO_TASKS = "You have no open tasks. Quack!"
 
 
 @dataclass
@@ -28,6 +36,7 @@ class App:
     photos: dict
     duck: Duck
     dialogue: object
+    mailbox: Mailbox
     heard: queue.Queue = field(default_factory=queue.Queue)
     replies: queue.Queue = field(default_factory=queue.Queue)
     listening: object = None
@@ -59,19 +68,19 @@ def say(app, text):
     present(app)
 
 
-def reply_into(text, replies):
+def reply_into(app, text):
     try:
-        replies.put(reply(text))
+        app.replies.put(reply(text, app.mailbox))
     except Exception as error:
         print(f"Reply failed: {error}", file=sys.stderr)
-        replies.put(NO_BRAIN)
+        app.replies.put(NO_BRAIN)
 
 
 # The brain takes a few seconds, so it runs on its own thread and tick() picks up the answer.
 def think(app, text):
     show_thinking(app.dialogue)
     present(app)
-    threading.Thread(target=reply_into, args=(text, app.replies), daemon=True).start()
+    in_thread(reply_into, app, text)
 
 
 def answer(app, text):
@@ -94,10 +103,49 @@ def stop_listen(app):
     present(app)
 
 
+def ask_for_text(app, prompt, on_send):
+    show_typing(app.dialogue, prompt, on_send, lambda: close(app))
+    present(app)
+
+
 def start_typing(app):
     if not app.listening:
-        show_typing(app.dialogue, lambda text: answer(app, text), lambda: close(app))
-        present(app)
+        ask_for_text(app, PROMPT, lambda text: answer(app, text))
+
+
+# Network work leaves the UI thread; only a failure needs a bubble.
+def over_network(app, work, *details):
+    try:
+        work(*details)
+    except SEND_ERRORS as error:
+        print(f"Network failed: {error!r}", file=sys.stderr)
+        app.replies.put(NOT_CONNECTED)
+
+
+def close_and(app, work, *details):
+    close(app)
+    in_thread(over_network, app, work, *details)
+
+
+def reply_to(app, message):
+    in_thread(app.mailbox.mark_read, message)
+    ask_for_text(app, f"Reply to {message['name']}",
+                 lambda text: close_and(app, app.mailbox.send, chat(message["from"], text)))
+
+
+def show_mail(app, message):
+    quack()
+    buttons = mail_buttons(message,
+                           on_status=lambda status: close_and(app, app.mailbox.answer_task, message, status),
+                           on_reply=lambda: reply_to(app, message),
+                           on_ok=lambda: close_and(app, app.mailbox.mark_read, message))
+    show_choices(app.dialogue, sentence(message), buttons)
+    present(app)
+
+
+def list_tasks(app):
+    if app.mailbox.load_tasks() == 0:
+        app.replies.put(NO_TASKS)
 
 
 def on_click(app):
@@ -145,7 +193,9 @@ def nap(app):
 
 
 def menu_items(app):
-    return [("Sit here", lambda: sit_here(app)),
+    return [("My tasks", lambda: close_and(app, list_tasks, app)),
+            ("", None),
+            ("Sit here", lambda: sit_here(app)),
             ("Go to top", lambda: move_to(app, app.duck.x, 0)),
             ("Nap 30 min", lambda: nap(app)),
             ("Roam", lambda: roam(app)),
@@ -166,9 +216,16 @@ def take(inbox, handle):
         handle(inbox.get())
 
 
+# Mail waits while a bubble is open or the duck naps.
+def is_free(app):
+    return not is_open(card(app)) and app.root.state() == "normal"
+
+
 def tick(app):
     take(app.heard, lambda text: on_heard(app, text))
     take(app.replies, lambda text: say(app, text))
+    if is_free(app):
+        take(app.mailbox.mail, lambda message: show_mail(app, message))
     app.duck.paused = app.duck.sitting or is_open(card(app))
     step(app.duck, max_x(app.root))
     frames = app.photos[(app.duck.action, app.duck.direction)]
@@ -180,7 +237,7 @@ def tick(app):
 def make_app():
     root = make_window()
     app = App(root, make_label(root), to_photos(load_animations()),
-              Duck(x=max_x(root) // 2, y=ground_y(root)), None)
+              Duck(x=max_x(root) // 2, y=ground_y(root)), None, Mailbox(*whose()))
     app.dialogue = make_dialogue(root, lambda: on_escape(app))
     return app
 
@@ -193,6 +250,7 @@ def bind_controls(app):
 def main():
     app = make_app()
     bind_controls(app)
+    app.mailbox.start()
+    say(app, GREETING)
     tick(app)
-    app.root.after(600, say, app, GREETING)
     app.root.mainloop()

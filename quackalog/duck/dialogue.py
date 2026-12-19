@@ -93,10 +93,14 @@ def show_entry(dialogue, visible):
         dialogue.entry.pack_forget()
 
 
-def show_message(dialogue, text, on_ok):
+def show_choices(dialogue, text, buttons):
     set_text(dialogue, "", text)
     show_entry(dialogue, False)
-    set_buttons(dialogue, [("Copy", lambda: copy_text(dialogue.message, text), False), ("OK", on_ok, True)])
+    set_buttons(dialogue, buttons)
+
+
+def show_message(dialogue, text, on_ok):
+    show_choices(dialogue, text, [("Copy", lambda: copy_text(dialogue.message, text), False), ("OK", on_ok, True)])
 
 
 def show_listening(dialogue, on_done):
@@ -111,8 +115,8 @@ def show_thinking(dialogue):
     set_buttons(dialogue, [])
 
 
-def show_typing(dialogue, on_send, on_cancel):
-    set_text(dialogue, "Ctrl+Enter to send", "What's on your mind?")
+def show_typing(dialogue, prompt, on_send, on_cancel):
+    set_text(dialogue, "Ctrl+Enter to send", prompt)
     show_entry(dialogue, True)
     dialogue.entry.bind("<Control-Return>", lambda event: send_typed(dialogue, on_send))
     set_buttons(dialogue, [("Cancel", on_cancel, False), ("Send", lambda: send_typed(dialogue, on_send), True)])

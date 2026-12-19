@@ -1,10 +1,15 @@
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 from quackalog.core.settings import LOCAL_DIR
 
 LOG_FILE = LOCAL_DIR / "duck.log"
+
+
+def in_thread(work, *details):
+    threading.Thread(target=work, args=details, daemon=True).start()
 
 
 # pythonw runs without a console window on Windows; elsewhere plain python is fine.

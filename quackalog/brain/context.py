@@ -8,11 +8,10 @@ from quackalog.core.settings import COMMITS_REFRESH_SECONDS, CONTEXT_LINE_LENGTH
 from quackalog.git.git_info import load_git_config, origin_path, require_repo
 from quackalog.git.github import recent_commits
 from quackalog.journal.journal import recent_entries
-from quackalog.store.db import newest, person_rows, team_rows
-from quackalog.store.keys import DECISION, id_after, person_key, repo_key, task_prefix
+from quackalog.store.db import newest, team_rows
+from quackalog.store.keys import DECISION, id_after, repo_key
+from quackalog.team.tasks import all_tasks, unfinished
 from quackalog.team.teams import member_names, members
-
-UNFINISHED = {"open", "stuck"}
 
 
 def clip(text):
@@ -38,9 +37,7 @@ def task_line(row, names):
 
 
 def task_lines(user_id, code, names):
-    me, prefix = person_key(user_id), task_prefix(code)
-    rows = {row["sk"]: row for row in person_rows(me, prefix) + team_rows(me, prefix)}
-    return [task_line(row, names) for row in rows.values() if row["status"] in UNFINISHED][:CONTEXT_ROWS]
+    return [task_line(row, names) for row in unfinished(all_tasks(user_id, code))[:CONTEXT_ROWS]]
 
 
 def commit_line(commit):

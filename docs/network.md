@@ -98,10 +98,30 @@ Full table in [db.md](db.md).
 - The `websockets` library pings every 20 seconds, because API Gateway drops a connection idle for 10 minutes. Pings are free.
 - When the socket closes (after 2 hours, or a network drop), it reconnects.
 
+## In the duck window
+
+Type these (double-click the duck). A name can be shortened: `@ra` finds Ravi if nobody else matches.
+
+| You type | What happens |
+|---|---|
+| `@ravi Lunch?` | Message to Ravi |
+| `@team Pushed the join screen` | Broadcast |
+| `task @ravi Add join screen` | Gives Ravi a task |
+| `task @me Write the docs` | Gives yourself a task |
+
+- These go to the team, not to the brain or your journal. They are matched by plain rules, so the AI never decides who gets a message.
+- An incoming task shows Done, Later, Stuck and Reject. Later keeps it open. A message shows Reply and OK.
+- Right-click, then My tasks, shows your unfinished tasks again.
+- New mail waits while another bubble is open or the duck naps.
+- A message becomes read when you press a button on it. One you only closed comes back when the duck next starts.
+
 ## Where the code goes
 
 - `quackalog/network/link.py`: the duck's live connection. It talks only to the WebSocket, never to AWS directly.
 - `quackalog/network/actions.py`: builds the messages a duck sends.
+- `quackalog/network/commands.py`: turns `@name` and `task @name` into actions.
+- `quackalog/network/mailbox.py`: incoming messages, unread ones and your tasks, for the duck window. It reads the table through `store/`.
+- `quackalog/duck/mail.py`: the words and buttons for each kind of message.
 - `quackalog/network/server/handler.py`: the Lambda. It uses boto3 inside AWS.
 - `deploy/network.py` (run with `python -m deploy.network`): creates or updates the role, Lambda and API, and prints the URL. Running it again changes nothing that already matches.
 - The URL goes in `quackalog/core/settings.py` as `NETWORK_URL`, so every teammate's duck gets it from the repo.
