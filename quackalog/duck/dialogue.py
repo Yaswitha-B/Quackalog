@@ -3,8 +3,10 @@ from dataclasses import dataclass
 
 from quackalog.core.local_state import duck_name_or_default
 from quackalog.duck.card import Card, make_card
-from quackalog.duck.config import (ACCENT, ACCENT_INK, BORDER, CARD_PAD, CARD_WIDTH, CODE_FONT, HINT_FONT,
-                                   INPUT_BG, MUTED, NAME_FONT, SURFACE, SURFACE_RAISED, TEXT, TEXT_FONT)
+from quackalog.duck.config import (ACCENT, ACCENT_INK, BORDER, CODE_FONT, HINT_FONT, INPUT_BG, MESSAGE_ROWS, MUTED,
+                                   NAME_FONT, SURFACE, SURFACE_RAISED, TEXT, TEXT_FONT)
+
+SCROLL_HINT = "scroll for more"
 
 
 # One card, four looks: a message, listening, thinking and typing.
@@ -13,7 +15,7 @@ from quackalog.duck.config import (ACCENT, ACCENT_INK, BORDER, CARD_PAD, CARD_WI
 class Dialogue:
     card: Card
     status: tk.Label
-    message: tk.Label
+    message: tk.Text
     entry: tk.Text
     actions: tk.Frame
 
@@ -32,9 +34,23 @@ def make_header(body):
 
 
 def make_message(body):
-    message = make_label(body, TEXT_FONT, TEXT, justify="left", anchor="w", wraplength=CARD_WIDTH - 2 * CARD_PAD)
+    message = tk.Text(body, height=1, font=TEXT_FONT, wrap="word", bg=SURFACE, fg=TEXT, relief="flat", bd=0,
+                      highlightthickness=0, state="disabled", cursor="arrow")
     message.pack(fill="x", pady=(6, 0))
     return message
+
+
+# Lines as they are wrapped on screen, once the bubble has its width. Tk has this count, but tkinter's own version differs between Pythons.
+def count_rows(message):
+    message.update_idletasks()
+    return message.tk.call(message, "count", "-update", "-displaylines", "1.0", "end")
+
+
+# Grows with the text up to MESSAGE_ROWS, then scrolls.
+def fill_message(message, text):
+    message.config(state="normal")
+    fill_entry(message, text)
+    message.config(state="disabled", height=min(count_rows(message), MESSAGE_ROWS))
 
 
 def make_entry(body):
@@ -82,8 +98,9 @@ def set_buttons(dialogue, buttons):
 
 
 def set_text(dialogue, status, message):
-    dialogue.status.config(text=status)
-    dialogue.message.config(text=message)
+    fill_message(dialogue.message, message)
+    is_long = count_rows(dialogue.message) > MESSAGE_ROWS
+    dialogue.status.config(text=status or (SCROLL_HINT if is_long else ""))
 
 
 def show_entry(dialogue, visible):

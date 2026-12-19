@@ -6,7 +6,7 @@ from quackalog.duck.menu import bind_menu, make_menu
 from quackalog.duck.pointer import bind_pointer
 from quackalog.duck.talk import start_listen, start_typing, stop_listen
 from quackalog.duck.todo_panel import TodoPanel
-from quackalog.duck.window import place, work_area_bottom
+from quackalog.duck.window import duck_area, place
 from quackalog.team.todos import all_todos
 
 
@@ -26,9 +26,6 @@ def on_escape(app):
         close(app)
 
 
-def ground_y(root):
-    return work_area_bottom() - DUCK_SIZE
-
 
 def move_to(app, x, y):
     app.duck.x, app.duck.y = x, y
@@ -44,7 +41,11 @@ def sit_here(app):
 
 def roam(app):
     app.duck.sitting = False
-    app.duck.y = ground_y(app.root)
+    app.duck.y = duck_area(app.duck.x, app.duck.y).bottom - DUCK_SIZE
+
+
+def go_to_top(app):
+    move_to(app, app.duck.x, duck_area(app.duck.x, app.duck.y).top)
 
 
 def wake(app):
@@ -75,7 +76,7 @@ def menu_items(app):
             ("To-dos", lambda: show_todos(app)),
             ("", None),
             ("Sit here", lambda: sit_here(app)),
-            ("Go to top", lambda: move_to(app, app.duck.x, 0)),
+            ("Go to top", lambda: go_to_top(app)),
             (f"Nap {NAP_MINUTES} min", lambda: nap(app)),
             ("Roam", lambda: roam(app)),
             ("", None),

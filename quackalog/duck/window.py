@@ -4,9 +4,9 @@ import tkinter as tk
 
 from PIL import ImageTk
 
-from quackalog.duck.config import KEY_COLOUR
+from quackalog.duck.config import DUCK_SIZE, KEY_COLOUR
 
-SPI_GETWORKAREA = 0x0030
+NEAREST_MONITOR = 2
 
 
 def float_on_top(window):
@@ -27,10 +27,24 @@ def make_crisp():
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
 
 
-def work_area_bottom():
-    area = ctypes.wintypes.RECT()
-    ctypes.windll.user32.SystemParametersInfoW(SPI_GETWORKAREA, 0, ctypes.byref(area), 0)
-    return area.bottom
+class MonitorInfo(ctypes.Structure):
+    _fields_ = [("size", ctypes.wintypes.DWORD), ("whole", ctypes.wintypes.RECT), ("work", ctypes.wintypes.RECT),
+                ("flags", ctypes.wintypes.DWORD)]
+
+
+# The part of the monitor at this point that the taskbar leaves free: left, top, right, bottom.
+def work_area(x, y):
+    user32 = ctypes.windll.user32
+    user32.MonitorFromPoint.restype = ctypes.wintypes.HMONITOR
+    monitor = user32.MonitorFromPoint(ctypes.wintypes.POINT(x, y), NEAREST_MONITOR)
+    info = MonitorInfo(size=ctypes.sizeof(MonitorInfo))
+    user32.GetMonitorInfoW(ctypes.wintypes.HMONITOR(monitor), ctypes.byref(info))
+    return info.work
+
+
+# The monitor the duck is on, judged by its middle.
+def duck_area(duck_x, duck_y):
+    return work_area(duck_x + DUCK_SIZE // 2, duck_y + DUCK_SIZE // 2)
 
 
 def make_window():

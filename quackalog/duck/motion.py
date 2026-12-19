@@ -27,13 +27,13 @@ def pick_action(duck):
     duck.ticks_left = random.randint(MIN_ACTION_TICKS, MAX_ACTION_TICKS)
 
 
-def walk(duck, max_x):
-    duck.x = clamp(duck.x + duck.direction * WALK_STEP, 0, max_x)
-    if duck.x in (0, max_x):
+def walk(duck, left, right):
+    duck.x = clamp(duck.x + duck.direction * WALK_STEP, left, right)
+    if duck.x in (left, right):
         duck.direction = -duck.direction
 
 
-def step(duck, max_x):
+def step(duck, left, right):
     duck.tick_count += 1
     if duck.paused:
         duck.action = "idle"
@@ -42,7 +42,7 @@ def step(duck, max_x):
         pick_action(duck)
     duck.ticks_left -= 1
     if duck.action == "walk":
-        walk(duck, max_x)
+        walk(duck, left, right)
 
 
 def hop_height(duck):

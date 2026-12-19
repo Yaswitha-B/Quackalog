@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from quackalog.duck.config import (BORDER, CARD_GAP, CARD_PAD, CARD_RADIUS, CARD_WIDTH, DUCK_SIZE, KEY_COLOUR,
                                    SURFACE, TAIL_SIZE)
 from quackalog.duck.motion import clamp
-from quackalog.duck.window import see_through
+from quackalog.duck.window import duck_area, see_through
 
 
 # The card is a see-through window with a rounded speech-bubble shape drawn on a canvas.
@@ -64,27 +64,30 @@ def duck_centre(duck_x):
     return duck_x + DUCK_SIZE // 2
 
 
-def card_left(card, duck_x):
-    return clamp(duck_centre(duck_x) - CARD_WIDTH // 2, 0, card.window.winfo_screenwidth() - CARD_WIDTH)
+def card_left(area, duck_x):
+    return clamp(duck_centre(duck_x) - CARD_WIDTH // 2, area.left, area.right - CARD_WIDTH)
 
 
 def tail_x(left, duck_x):
     return clamp(duck_centre(duck_x) - left - TAIL_SIZE, CARD_RADIUS, CARD_WIDTH - CARD_RADIUS - 2 * TAIL_SIZE)
 
 
-def card_top(duck_y, total, below):
-    return duck_y + DUCK_SIZE + CARD_GAP if below else duck_y - total - CARD_GAP
+# Never past the edge of the screen, so its buttons can always be reached.
+def card_top(area, duck_y, total, below):
+    top = duck_y + DUCK_SIZE + CARD_GAP if below else duck_y - total - CARD_GAP
+    return clamp(top, area.top, area.bottom - total)
 
 
 def layout_card(card, duck_x, duck_y):
     height = content_height(card)
     total = height + TAIL_SIZE + 1
-    below = duck_y - total - CARD_GAP < 0
-    left = card_left(card, duck_x)
+    area = duck_area(duck_x, duck_y)
+    below = duck_y - total - CARD_GAP < area.top
+    left = card_left(area, duck_x)
     card.canvas.config(width=CARD_WIDTH, height=total)
     card.canvas.coords(card.body_item, CARD_PAD, CARD_PAD + (TAIL_SIZE if below else 1))
     draw_shape(card.canvas, height, tail_x(left, duck_x), below)
-    card.window.geometry(f"{CARD_WIDTH}x{total}+{left}+{card_top(duck_y, total, below)}")
+    card.window.geometry(f"{CARD_WIDTH}x{total}+{left}+{card_top(area, duck_y, total, below)}")
 
 
 def is_open(card):

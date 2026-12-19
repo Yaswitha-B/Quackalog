@@ -5,7 +5,7 @@ from quackalog.core.local_state import duck_name_or_default, saved_token
 from quackalog.duck.app import App, card, is_free, over_network, say, take
 from quackalog.duck.card import is_open
 from quackalog.duck.config import DUCK_SIZE, TICK_MS
-from quackalog.duck.controls import bind_controls, ground_y, on_escape
+from quackalog.duck.controls import bind_controls, on_escape
 from quackalog.duck.dialogue import make_dialogue
 from quackalog.duck.inbox import jump, show_next, start_alert
 from quackalog.duck.mention import MentionList
@@ -13,7 +13,7 @@ from quackalog.duck.motion import Duck, frame_index, step
 from quackalog.duck.sprites import load_animations
 from quackalog.duck.talk import load_names, on_heard, type_to_duck
 from quackalog.duck.welcome import welcome_back
-from quackalog.duck.window import make_label, make_window, place, show, to_photos
+from quackalog.duck.window import duck_area, make_label, make_window, place, show, to_photos, work_area
 from quackalog.git.git_info import require_repo
 from quackalog.network.mailbox import Mailbox
 from quackalog.network.push_watch import watch_pushes
@@ -21,9 +21,6 @@ from quackalog.team.whose import whose
 
 GREETING = "Quack! I'm {duck}. Click me to talk, double-click to type, drag me anywhere, right-click for more."
 
-
-def max_x(root):
-    return root.winfo_screenwidth() - DUCK_SIZE
 
 
 # Waits for the mailbox, so it runs on its own thread. The duck still says hello if that fails.
@@ -56,7 +53,8 @@ def show_news(app):
 
 def move_duck(app):
     app.duck.paused = app.duck.sitting or is_open(card(app))
-    step(app.duck, max_x(app.root))
+    area = duck_area(app.duck.x, app.duck.y)
+    step(app.duck, area.left, area.right - DUCK_SIZE)
     frames = app.photos[(app.duck.action, app.duck.direction)]
     show(app.label, frames[frame_index(app.duck, len(frames))])
     place(app.root, app.duck.x, app.duck.y - jump(app))
@@ -68,10 +66,15 @@ def tick(app):
     app.root.after(TICK_MS, tick, app)
 
 
+# In the middle of the main monitor, on the taskbar.
+def make_duck():
+    area = work_area(0, 0)
+    return Duck(x=(area.left + area.right - DUCK_SIZE) // 2, y=area.bottom - DUCK_SIZE)
+
+
 def make_app():
     root = make_window()
-    app = App(root, make_label(root), to_photos(load_animations()),
-              Duck(x=max_x(root) // 2, y=ground_y(root)), None, Mailbox(*whose(), saved_token()))
+    app = App(root, make_label(root), to_photos(load_animations()), make_duck(), None, Mailbox(*whose(), saved_token()))
     app.dialogue = make_dialogue(root, lambda: on_escape(app))
     MentionList(app.dialogue.entry, lambda: app.names)
     return app
