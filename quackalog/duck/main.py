@@ -18,6 +18,7 @@ from quackalog.duck.welcome import welcome_back
 from quackalog.duck.window import duck_area, make_label, make_window, place, show, to_photos, work_area
 from quackalog.git.git_info import require_repo
 from quackalog.journal.decisions import share_decisions
+from quackalog.network.logs import TEAM_UPDATES, mark_log_seen
 from quackalog.network.mailbox import Mailbox
 from quackalog.network.push_watch import watch_pushes
 from quackalog.team.solo import is_solo
@@ -30,16 +31,17 @@ GREETING = "Quack! I'm {duck}. Click me to talk, double-click to type, drag me a
 # Waits for the mailbox, so it runs on its own thread. The duck still says hello if that fails.
 def greet(app):
     try:
-        text = welcome_back(app.mailbox)
+        text, updates = welcome_back(app.mailbox)
     except Exception as error:
         print(f"Welcome back failed: {error!r}", file=sys.stderr)
-        text = None
-    app.greetings.put(text or GREETING.format(duck=duck_name_or_default()))
+        text, updates = None, []
+    app.greetings.put((text or GREETING.format(duck=duck_name_or_default()), updates))
 
 
-def say_hello(app, text):
+def say_hello(app, text, updates):
     app.greeted = True
     say(app, text)
+    mark_log_seen(app.mailbox.code, TEAM_UPDATES, updates)
 
 
 # One at a time, so one answer never covers another.
@@ -61,7 +63,7 @@ def show_news(app):
     if is_awake(app) and not is_busy(app):
         show_answer(app)
     if is_free(app):
-        take(app.greetings, lambda text: say_hello(app, text))
+        take(app.greetings, lambda greeting: say_hello(app, *greeting))
     if app.greeted and not app.alert:
         take(app.mailbox.alerts, lambda message: start_alert(app, message))
     if app.greeted and is_free(app):
