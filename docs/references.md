@@ -28,6 +28,7 @@ Downloaded by the person who installs the duck. They are not in this repo.
 |---|---|---|---|
 | Ollama | Runs the AI model on the laptop | MIT | https://github.com/ollama/ollama |
 | Llama 3.2 3B (Meta) | The duck's brain. Built with Llama | Llama 3.2 Community License | https://ollama.com/library/llama3.2 |
+| Amazon Nova Lite, through Amazon Bedrock | The duck's brain, if you switch it to Bedrock | AWS Service Terms | https://aws.amazon.com/ai/generative-ai/nova/ |
 | Whisper base.en (OpenAI), converted for faster-whisper | Speech to text | MIT | https://huggingface.co/Systran/faster-whisper-base.en |
 
 ## Assets
