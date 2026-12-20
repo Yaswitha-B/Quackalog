@@ -166,7 +166,7 @@ You don't need any to start. [.env.example](.env.example) lists them all; put th
 python -m unittest
 ```
 
-The code is in `quackalog/`, one folder per job. `deploy/` sets up your own network on AWS, and [network](docs/network.md) says how. I used Claude Code to help write the code. That and everything else I used but didn't write is credited in [references](docs/references.md).
+The code is in `quackalog/`, one folder per job. `deploy/` sets up your own network on AWS, and [network](docs/network.md) says how. What I used is listed below, in [What I used](#what-i-used).
 
 ## Demo video
 
@@ -175,6 +175,16 @@ Two laptops, Alice and Bob, from setup to welcome back, in under 3 minutes.
 [![Watch the Quackalog demo](docs/images/video-poster.png)](docs/media/quackalog-demo.mp4)
 
 I built Quackalog for WeMakeDevs Winter Hacks with AWS Builder Center.
+
+## What I used
+
+Everything here that I didn't write myself is credited, with its licence, in [references](docs/references.md). In short:
+
+1. **AI coding tool:** Claude Code (Anthropic) helped me write the code and docs, one reviewed piece at a time.
+2. **AWS:** API Gateway (WebSocket), Lambda, DynamoDB, Strands Agents, and Amazon Nova Lite through Amazon Bedrock.
+3. **AI models:** Llama 3.2 3B through Ollama for the brain, and Whisper base.en through faster-whisper for speech.
+4. **Libraries:** tkinter, Pillow, Pydantic, sounddevice, NumPy, websockets and boto3.
+5. **Art:** the duck is Ducky 3 by CazBee (CC0), recoloured with winter clothes added. The quack is original.
 
 ## Licence
 
