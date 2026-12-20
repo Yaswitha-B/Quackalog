@@ -1,20 +1,118 @@
 # Quackalog
 
-**A rubber duck that keeps your team together over winter break.**
+**A desktop duck that keeps your team together over winter break.**
 
-It's December, and a hackathon team has just scattered: one person is on a train home, one is wrapping presents, one is coding at 2 AM. Nobody is online at the same time, and by January nobody remembers who decided what, or why.
+![Alice's duck sends a task, and Bob's duck shows it](docs/images/hero.gif)
 
-Quackalog is my answer to that: a small duck in a Santa hat and a red scarf, on each teammate's desktop. You talk to it like any rubber duck. It keeps a journal of what you're thinking, answers from it, and passes messages to your teammates' ducks. If someone is away, their duck hands over everything when they're back.
+[Watch the full demo](#demo-video) · [Install](#install) · [What you can do](#a-guided-tour)
 
-I built it for WeMakeDevs Winter Hacks with AWS Builder Center.
+## The idea
 
-## What it does
+It's December, and a developer team has just scattered: one person is on a train home, one is wrapping presents, one is coding at 2 AM. Nobody is online at the same time, and by January nobody remembers who decided what, or why.
+
+Quackalog is my answer to that: a small duck in a Santa hat and a red scarf, on each teammate's desktop. You talk to it like a teammate who always listens. It keeps a journal of what you're thinking, answers from it, and passes messages to your teammates' ducks. If someone is away, their duck hands over everything when they're back.
 
 1. **Listens.** Click the duck and talk, or double-click and type. It saves your thought and answers from your notes, your to-dos and recent commits.
-2. **Keeps your journal.** `duck journal` turns the day's notes into a short entry. `duck summarize` sums up your week.
-3. **Carries messages and tasks.** Say "tell Ravi to add the join screen". You check the message, and the task shows up on Ravi's duck. Ravi answers done, stuck or reject, and your duck tells you.
-4. **Watches pushes.** When a teammate pushes, your duck says what changed, and warns you if you're working on the same files.
-5. **Welcomes you back.** It tells you what your team did and what you left unfinished.
+2. **Carries messages and tasks.** Say "tell Bob to add socks to the list". You check the message, and the task shows up on Bob's duck.
+3. **Watches pushes.** When a teammate pushes, your duck says what changed, and warns you if you're working on the same files.
+4. **Welcomes you back.** It tells you what your team did and what you left unfinished.
+5. **Keeps your journal.** `duck journal` turns the day's notes into a short entry. `duck summarize` sums up your week.
+
+## Setup
+
+### What you need
+
+1. Windows 10 or 11. The duck runs only on Windows.
+2. [Python](https://www.python.org/downloads/) 3.11 or newer.
+3. [Git for Windows](https://git-scm.com/download/win).
+4. [Ollama](https://ollama.com/download), which runs the duck's AI on your laptop.
+5. About 3 GB of free space.
+
+You don't need an AWS account. The quickest way to try the duck is alone, which needs nothing else. To join a team, ask its leader for the network address, which starts with `wss://`, and the team code.
+
+### Install
+
+Run these in PowerShell, one at a time.
+
+```powershell
+git clone https://github.com/Yaswitha-B/Quackalog.git
+cd Quackalog
+pip install .
+duck setup-brain
+```
+
+`duck setup-brain` downloads the AI model, about 2 GB. You do it once.
+
+### Start your duck
+
+Go to the folder of a git project you're working on, then:
+
+```powershell
+duck init
+duck run
+```
+
+![Bob runs duck init, names his duck Waddle and joins the team with its code](docs/images/init.png)
+
+1. `duck init` asks for your duck's name, and whether you work alone or in a team. The team leader picks "create" and shares the code; everyone else picks "join". If you start alone, run it again later to join a team. Your notes come along.
+2. `duck run` puts the duck on your screen. Click it to talk, double-click to type, right-click for more.
+3. `duck stop` sends it home.
+
+The first time you talk to it, it downloads a small speech model.
+
+## A guided tour
+
+The pictures come from the demo: Alice's duck is Pebble, and Bob's duck is Waddle.
+
+### Every command, in one place
+
+`duck help` lists everything you can run in the terminal.
+
+![duck help lists every command](docs/images/duck-help.png)
+
+### Talk to it
+
+Click the duck and think out loud. Press Done, and it answers from your notes, your to-dos and recent commits. What you said is saved in your journal.
+
+![Left: the duck listening. Right: the duck answering](docs/images/talk.png)
+
+### Give a teammate a task
+
+Just say it. The duck works out that it's a task for Bob and writes the command, but sends nothing until you press Send. On Bob's desktop, Waddle shows the task with Reject, Stuck, Later and Done, and Pebble tells Alice what Bob picked.
+
+![Left: Alice checks the task before sending. Right: Bob's duck shows it](docs/images/task.png)
+
+### Alerts
+
+Some things can't wait. Double-click to type, and start with `@bob alert`. Bob's duck jumps and quacks until he answers.
+
+![Left: Alice types an alert. Right: Bob's duck shows it](docs/images/alert.png)
+
+### To-dos and messages
+
+Right-click the duck and pick To-dos to see what you were given and what you gave. Only the person doing a task can change its status. When you type `@`, the duck lists your team, and the start of a name is enough.
+
+![Left: the to-do panel. Right: typing @ lists your team](docs/images/todo-mention.png)
+
+### Pushes, and same-file warnings
+
+When Bob pushes, Alice's duck says what changed. If Alice is changing the same file and hasn't pushed yet, it warns her before they clash.
+
+![Pebble says Bob pushed 2 commits, and warns that both are working on packing.py](docs/images/push-warning.png)
+
+### Welcome back
+
+Bob was offline when Alice wrote to him. Her message waited in the team mailbox on DynamoDB. When Bob comes back, Waddle lists his to-dos first, then hands over the message.
+
+![Left: welcome back with Bob's to-dos. Right: the message that waited for him](docs/images/welcome-back.png)
+
+### Your journal
+
+`duck journal` turns the day's notes into a few lines. `duck summarize` does the same for your week, with your team's work too.
+
+![duck journal sums up Alice's day](docs/images/journal.png)
+
+Everything you can say, type and click is in [commands](docs/commands.md).
 
 ## How AWS fits
 
@@ -37,44 +135,6 @@ teammate's duck <--WebSocket---+
 4. **Works alone too.** Without a team, the duck needs no network address or sign-up.
 
 The reasons behind these and the rest are in [decisions](docs/decisions.md). [Network](docs/network.md) and [database](docs/db.md) explain how the AWS side works.
-
-## What you need
-
-1. Windows 10 or 11. The duck runs only on Windows.
-2. [Python](https://www.python.org/downloads/) 3.11 or newer.
-3. [Git for Windows](https://git-scm.com/download/win).
-4. [Ollama](https://ollama.com/download), which runs the duck's AI on your laptop.
-5. About 3 GB of free space.
-
-You don't need an AWS account. The quickest way to try the duck is alone, which needs nothing else. To join a team, ask its leader for the network address, which starts with `wss://`, and the team code.
-
-## Install
-
-Run these in PowerShell, one at a time.
-
-```powershell
-git clone https://github.com/Yaswitha-B/Quackalog.git
-cd Quackalog
-pip install .
-duck setup-brain
-```
-
-`duck setup-brain` downloads the AI model, about 2 GB. You do it once.
-
-## Start your duck
-
-Go to the folder of a git project you're working on, then:
-
-```powershell
-duck init
-duck run
-```
-
-1. `duck init` asks for your duck's name, and whether you work alone or in a team. If you start alone, run it again later to join a team. Your notes come along.
-2. `duck run` puts the duck on your screen. Click it to talk, double-click to type, right-click for more.
-3. `duck stop` sends it home.
-
-The first time you talk to it, it downloads a small speech model. Everything you can say and type is in [commands](docs/commands.md).
 
 ## Your privacy
 
@@ -107,6 +167,14 @@ python -m unittest
 ```
 
 The code is in `quackalog/`, one folder per job. `deploy/` sets up your own network on AWS, and [network](docs/network.md) says how. I used Claude Code to help write the code. That and everything else I used but didn't write is credited in [references](docs/references.md).
+
+## Demo video
+
+Two laptops, Alice and Bob, from setup to welcome back, in under 3 minutes.
+
+[![Watch the Quackalog demo](docs/images/video-poster.png)](docs/media/quackalog-demo.mp4)
+
+I built Quackalog for WeMakeDevs Winter Hacks with AWS Builder Center.
 
 ## Licence
 
