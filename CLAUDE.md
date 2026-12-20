@@ -1,6 +1,6 @@
 # Quackalog (Coding Ducky)
 
-An agentic rubber duck that lives on your desktop and starts from your terminal. You talk to it, it learns your project from what you say, keeps a journal of your thinking and decisions, and talks to your teammates' ducklings so the team stays in sync.
+An agentic duck that lives on your desktop and starts from your terminal. You talk to it, it learns your project from what you say, keeps a journal of your thinking and decisions, and talks to your teammates' ducklings so the team stays in sync.
 
 Built for WeMakeDevs Winter Hacks with AWS Builder Center. Deadline: Dec 20, 2026, midnight IST. Submit a GitHub repo, a short writeup, and a demo video under 3 minutes.
 

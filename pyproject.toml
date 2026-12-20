@@ -1,7 +1,7 @@
 [project]
 name = "quackalog"
 version = "0.1.0"
-description = "A rubber duck that keeps your team together over winter break."
+description = "A desktop duck that keeps your team together over winter break."
 readme = "README.md"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE"]
