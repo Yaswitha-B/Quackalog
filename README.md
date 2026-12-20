@@ -4,7 +4,7 @@
 
 ![Alice's duck sends a task, and Bob's duck shows it](docs/images/hero.gif)
 
-[Watch the full demo](#demo-video) · [Install](#install) · [What you can do](#a-guided-tour)
+[Watch the 3-min overview](https://youtu.be/lZvt7jghFJ8) · [Watch the full demo](#demo-video) · [Install](#install) · [What you can do](#a-guided-tour)
 
 ## The idea
 
